@@ -225,6 +225,8 @@ const CHAVES = [
   { k: "sobrancelhas", l: "Trabalhos de sobrancelha" }, { k: "cilios", l: "Extensão de cílios" },
   { k: "labios", l: "Micropigmentação labial" }, { k: "laser", l: "Laser (antes e depois)" },
   { k: "depilacao", l: "Depilação" }, { k: "como_chegar", l: "Vídeo de como chegar ao studio" },
+  { k: "tabela", l: "Tabela de serviços e combos" }, { k: "manutencao_micro", l: "Manutenção da micro" },
+  { k: "cursos", l: "Cursos" },
 ];
 
 function Fotos() {

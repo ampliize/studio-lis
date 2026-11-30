@@ -24,8 +24,9 @@ Mesmo padrão dos outros clientes (Reginaldo / Cabelos by Karol): **Supabase + n
 - **Contraindicações**: gestante/lactante, problemas nos olhos, oncológica (passa para a Lis), diabetes, queloide.
 - **Passa para a Lis** (pausa a Laura e avisa no WhatsApp): foto de micro antiga, lábios, tatuagem, remarcar/cancelar, comprovante, cursos, desconto, saúde, reclamação.
 - **Se a Lis responder pelo celular**, a Laura pausa naquela conversa e volta sozinha após 3 h sem mensagem dela (ou pelo botão no CRM).
-- **Rotinas a cada 10 min**: responde quem escreveu fora do horário (às 8h), follow-up de quem sumiu (dia seguinte, 3, 7 e 14 dias, com foto),
-  lembrete na véspera, **lembrete de manutenção/retoque** (cílios ~20 dias, design ~28, retoque da micro ~35, manutenção anual ~10 meses) e aniversário.
+- **Rotinas a cada 10 min**: responde quem escreveu fora do horário (às 8h), retomada de quem sumiu como a Lis faz (dia seguinte e depois
+  1x por semana, sempre uma foto do procedimento com legenda curta, por até ~6 meses), lembrete na véspera, **lembrete de manutenção/retoque**
+  (cílios 12 dias, design/henna/brow/depilação 25, micro 1ª vez 28, manutenção anual da micro ~10 meses) e aniversário (10% Pix/dinheiro, 5% cartão).
 - Transcreve áudios. Responde só por texto (voz fica para a fase 2).
 
 ## Instalação — o que falta (precisa de você)
@@ -45,13 +46,22 @@ Mesmo padrão dos outros clientes (Reginaldo / Cabelos by Karol): **Supabase + n
 Usuária criada: `lis@studioliscazais.com` (senha entregue no chat). Para adicionar outra pessoa: crie o usuário em Supabase → Authentication
 e rode `insert into public.equipe (email, nome) values ('email@...', 'Nome');` — só quem está em `equipe` vê dados.
 
+## Respostas da Lis aplicadas (30/11)
+
+- Horários: dom 9h–13h; seg folga; ter–qui 8h30–18h30 (almoço 11h30–14h); sex 8h30–20h (almoço 11h30–14h); sáb 8h30–20h (almoço 12h–13h).
+  Na busca geral a tarde começa às 15h (preferência da Lis); com data escolhida aparece 14h.
+- Fim de ano bloqueado na agenda: 24/12 após 13h, 25/12, 31/12 após 16h, 01 a 07/01. Laser Day 16/01/2027 (12 vagas, 8h30–18h).
+- Durações reais, combos promocionais (`combo_*`), cursos com valores, micro R$ 370 Pix / R$ 410 cartão 6x.
+- Taxa de agendamento ligada: R$ 30 individual, R$ 50 combo, Pix 71996230454, tolerância 15 min, política de reembolso de 7 dias.
+- Mídias em `crm/public/midias` (técnicas de micro, tabela + combos, manutenção da micro, cursos, vídeo como chegar).
+- Prompt v2 com as falas, regras de técnica e objeções da Lis.
+
 ## Pendências para validar com a Lis
 
-- Duração real de cada procedimento e horário de funcionamento (hoje: seg–sáb 8h–18h).
-- Endereço, Maps, chave Pix, valor do sinal (hoje R$ 50) e quando ligar o sinal.
-- Preço do reparo tecidual e valores de combo promocional (hoje: soma da tabela; desconto → Lis).
-- Datas dos próximos Laser Days (CRM → Agenda).
-- Base de clientes antigas do app Minha Agenda (exportar e importar para ativar os lembretes de manutenção).
+- Fotos de resultado por serviço (cílios, lábios, laser, design, depilação): subir em CRM → Configurações → Fotos. Sem elas a Laura descreve em texto.
+- Textos de cuidados pós (ela vai mandar) e valor do desconto de depilação com várias áreas (hoje passa para a Lis).
+- Valor do pacote laser + reparo tecidual e data do Laser Day de fevereiro.
+- Combo micro + cílios: duração usada 5h (micro 3h + cílios 2h); ajustar no CRM se ela fizer em menos tempo.
 - O app Minha Agenda continua sendo usado pela Lis: horários que ela ocupar lá precisam ser **bloqueados no CRM** (Agenda → Bloquear horários).
 
 ## Segurança

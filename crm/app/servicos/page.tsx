@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import Shell from "@/components/Shell";
 import { supabase, type Servico } from "@/lib/supabase";
 
-type Horario = { dia_semana: number; aberto: boolean; inicio: string; fim: string };
+type Horario = { dia_semana: number; aberto: boolean; inicio: string; fim: string; pausa_inicio: string | null; pausa_fim: string | null };
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const CAT: Record<string, string> = { sobrancelhas: "Sobrancelhas", cilios: "Cílios", labios: "Lábios", depilacao: "Depilação", laser: "Laser (Laser Day)", cursos: "Cursos" };
+const CAT: Record<string, string> = { sobrancelhas: "Sobrancelhas", cilios: "Cílios", labios: "Lábios", depilacao: "Depilação", laser: "Laser (Laser Day)", cursos: "Cursos", combo: "Combos promocionais" };
 
 export default function ServicosPage() {
   return <Shell><Inner /></Shell>;
@@ -36,7 +36,7 @@ function Inner() {
   }
 
   async function saveHorario(h: Horario) {
-    const { error } = await supabase.from("horarios_atendimento").update({ aberto: h.aberto, inicio: h.inicio, fim: h.fim }).eq("dia_semana", h.dia_semana);
+    const { error } = await supabase.from("horarios_atendimento").update({ aberto: h.aberto, inicio: h.inicio, fim: h.fim, pausa_inicio: h.pausa_inicio || null, pausa_fim: h.pausa_fim || null }).eq("dia_semana", h.dia_semana);
     setMsg(error ? `Erro: ${error.message}` : `${DIAS[h.dia_semana]} salvo.`);
   }
 
@@ -58,6 +58,8 @@ function Inner() {
                   <td data-label="Aberto"><label className="row"><input type="checkbox" checked={h.aberto} onChange={(e) => setHor((x) => x.map((y) => y.dia_semana === h.dia_semana ? { ...y, aberto: e.target.checked } : y))} />Atende</label></td>
                   <td data-label="Das"><input type="time" value={h.inicio.slice(0, 5)} onChange={(e) => setHor((x) => x.map((y) => y.dia_semana === h.dia_semana ? { ...y, inicio: e.target.value } : y))} /></td>
                   <td data-label="Até"><input type="time" value={h.fim.slice(0, 5)} onChange={(e) => setHor((x) => x.map((y) => y.dia_semana === h.dia_semana ? { ...y, fim: e.target.value } : y))} /></td>
+                  <td data-label="Almoço de"><input type="time" value={(h.pausa_inicio ?? "").slice(0, 5)} onChange={(e) => setHor((x) => x.map((y) => y.dia_semana === h.dia_semana ? { ...y, pausa_inicio: e.target.value || null } : y))} /></td>
+                  <td data-label="Almoço até"><input type="time" value={(h.pausa_fim ?? "").slice(0, 5)} onChange={(e) => setHor((x) => x.map((y) => y.dia_semana === h.dia_semana ? { ...y, pausa_fim: e.target.value || null } : y))} /></td>
                   <td className="actions"><button className="btn sm" onClick={() => saveHorario(h)}>Salvar</button></td>
                 </tr>
               ))}

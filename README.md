@@ -58,9 +58,15 @@ e rode `insert into public.equipe (email, nome) values ('email@...', 'Nome');` �
 
 ## Pendências para validar com a Lis
 
-- Fotos de resultado por serviço (cílios, lábios, laser, design, depilação): subir em CRM → Configurações → Fotos. Sem elas a Laura descreve em texto.
-- Textos de cuidados pós (ela vai mandar) e valor do desconto de depilação com várias áreas (hoje passa para a Lis).
-- Valor do pacote laser + reparo tecidual e data do Laser Day de fevereiro.
+- Fotos de resultado por serviço (cílios, lábios, laser, design, depilação): subir em CRM → Configurações → Fotos. Sem elas a Laura descreve em texto
+  e a retomada usa a arte "Nossos procedimentos".
+- Valor do desconto de depilação com várias áreas (hoje passa para a Lis) e data do Laser Day de fevereiro.
+- Calendário de dezembro (arte) diz seg–sáb 9h–19h e domingo 9h–15h; a agenda segue o questionário (segunda folga, almoço). Confirmar com a Lis.
+
+## Cuidados pós-procedimento (01/12)
+
+Textos da Lis na tabela `cuidados_pos` (micro de sobrancelhas, cílios, lábios, brow lamination, depilação), ligados a cada serviço em `servicos.cuidados`.
+A Laura envia de 10 min a 18 h depois do fim do atendimento (8h–20h). Reparo tecidual R$ 100 avulso; pacote laser + reparo R$ 250.
 - Combo micro + cílios: duração usada 5h (micro 3h + cílios 2h); ajustar no CRM se ela fizer em menos tempo.
 - O app Minha Agenda continua sendo usado pela Lis: horários que ela ocupar lá precisam ser **bloqueados no CRM** (Agenda → Bloquear horários).
 

@@ -226,7 +226,8 @@ const CHAVES = [
   { k: "labios", l: "Micropigmentação labial" }, { k: "laser", l: "Laser (antes e depois)" },
   { k: "depilacao", l: "Depilação" }, { k: "como_chegar", l: "Vídeo de como chegar ao studio" },
   { k: "tabela", l: "Tabela de serviços e combos" }, { k: "manutencao_micro", l: "Manutenção da micro" },
-  { k: "cursos", l: "Cursos" },
+  { k: "cursos", l: "Cursos" }, { k: "politica_agendamento", l: "Política de agendamento" },
+  { k: "resultados", l: "Resultados gerais (usado na retomada quando o serviço não tem foto própria)" },
 ];
 
 function Fotos() {

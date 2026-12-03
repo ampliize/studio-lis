@@ -80,7 +80,7 @@ def call_wf(var, name, wf_id, inputs: dict, wait=False, extra=''):
     vals = ', '.join(f"{js(k)}: {body(v) if v.startswith('=') else js(v)}" for k, v in inputs.items())
     schema = ', '.join(f"{{ id: {js(k)}, displayName: {js(k)}, required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }}" for k in inputs)
     return f"""const {var} = node({{ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
-  config: {{ name: {js(name)},{extra} parameters: {{ workflowId: {{ __rl: true, mode: 'id', value: {js(wf_id)} }},
+  config: {{ name: {js(name)},{extra} parameters: {{ mode: 'each', workflowId: {{ __rl: true, mode: 'id', value: {js(wf_id)} }},
     workflowInputs: {{ mappingMode: 'defineBelow', value: {{ {vals} }}, matchingColumns: [], schema: [{schema}] }},
     options: {{ waitForSubWorkflow: {str(wait).lower()} }} }} }} }});
 """

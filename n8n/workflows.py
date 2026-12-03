@@ -5,6 +5,9 @@ from gerar import *
 IDS = json.loads((OUT / 'ids.json').read_text()) if (OUT / 'ids.json').exists() else {}
 ID = lambda k: IDS.get(k, 'PREENCHER_' + k)
 PROMPT = (OUT.parent / 'agente' / 'prompt-laura.md').read_text().split('<!-- PROMPT -->', 1)[1].strip()
+# as regras (de ORDEM DE PRIORIDADE em diante) ficam no banco (config_bot.prompt_regras) e entram pelo Carregar lote
+REGRAS = PROMPT[PROMPT.index('ORDEM DE PRIORIDADE'):]
+PROMPT = PROMPT[:PROMPT.index('ORDEM DE PRIORIDADE')] + "{{ $('Carregar lote').item.json.regras }}"
 
 # ------------------------------------------------------------------ LIS · WA Enviar
 src = HEAD + CREDS
@@ -12,7 +15,9 @@ src += exec_trigger('recebe', 'Recebe resposta para enviar', ['lead_id', 'telefo
 src += rpc('cfg', 'Config Evolution', 'sdr_evo_config')
 src += code('dividir', 'Dividir em mensagens', r"""const t = String($('Recebe resposta para enviar').first().json.texto || '').trim();
 if (!t || t.toUpperCase() === 'NO_REPLY') return [];
-const partes = t.split(/\n\s*---\s*\n|^\s*---\s*$/m).map(s => s.trim()).filter(s => s && s.toUpperCase() !== 'NO_REPLY').slice(0, 3);
+let partes = t.split(/\s+---+\s+|^\s*---+\s*$/m).map(s => s.trim()).filter(s => s && s.toUpperCase() !== 'NO_REPLY' && !/^-+$/.test(s));
+if (partes.length === 1) { const p2 = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean); if (p2.length >= 2 && p2.length <= 3 && p2.every(s => s.length <= 450)) partes = p2; }
+partes = partes.slice(0, 3);
 return partes.map((texto, i) => ({ json: { texto, ordem: i } }));""")
 src += rpc('registrar', 'Registrar e checar repetição', 'sdr_outbound',
            "={{ JSON.stringify({ p_lead_id: $('Recebe resposta para enviar').first().json.lead_id, p_content: $json.texto, p_sender: 'ia' }) }}")
@@ -24,6 +29,9 @@ src += rpc('guardar', 'Guardar id da mensagem', 'sdr_set_wa_id_by_msg',
            "={{ JSON.stringify({ p_message_id: $('Registrar e checar repetição').item.json.message_id, p_wa_message_id: $json.key?.id || '' }) }}",
            " onError: 'continueRegularOutput',")
 src += "\nexport default workflow('lis-wa-enviar', 'LIS · WA Enviar')\n  .add(recebe).to(cfg).to(dividir).to(registrar).to(naoRepetida.onTrue(enviar.to(guardar)));\n"
+src = src.replace("jsonBody: expr(\"{{ JSON.stringify({ p_lead_id: $('Recebe resposta para enviar').first().json.lead_id, p_content: $json.texto, p_sender: 'ia' }) }}\"), options: { timeout: 20000 }",
+                  "jsonBody: expr(\"{{ JSON.stringify({ p_lead_id: $('Recebe resposta para enviar').first().json.lead_id, p_content: $json.texto, p_sender: 'ia' }) }}\"), options: { timeout: 20000, batching: { batch: { batchSize: 1, batchInterval: 300 } } }")
+src = src.replace("options: { timeout: 30000, response: { response: { neverError: true } } }", "options: { timeout: 30000, batching: { batch: { batchSize: 1, batchInterval: 1500 } }, response: { response: { neverError: true } } }")
 write('lis-wa-enviar.ts', src)
 
 # ------------------------------------------------------------------ LIS · Enviar fotos (ferramenta da Laura)
@@ -89,7 +97,7 @@ src += rpc_tool('tAtualizar', 'atualizar_cliente', 'sdr_update_lead',
   "={{ JSON.stringify({ p_lead_id: " + L + ".lead_id, p_data: (() => { try { const v = $fromAI('dados', 'JSON só com os campos novos. Chaves: nome, aniversario (DD/MM), procedimento_interesse (código do catálogo), tecnica_interesse (microblading | shadow | shading_line), turno_preferido (manha | tarde), origem (indicacao | instagram | cliente_antiga | anuncio | google), primeira_vez (true/false), micro_anterior (texto), pele_oleosa (true/false), sobrancelha (texto: preenchida/falhas), estilo (natural | marcada | meio_termo), extensao_atual (true/false), saude (texto: gestante, lactante, diabetes, queloide, oncológico, cirurgia nos olhos...), observacoes (texto livre, ex.: data em que pretende fazer, quer combo), stage (interessada | lista_laser_day | perdido), motivo_perda. Ex.: {\"nome\":\"Ana\",\"procedimento_interesse\":\"micro_sobrancelha\"}', 'string'); return typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { return {}; } })() }) }}")
 src += rpc_tool('tHorarios', 'buscar_horarios', 'lis_horarios',
   'OBRIGATÓRIA antes de oferecer qualquer horário. Retorna horários livres reais da agenda da Lis para o(s) serviço(s). Se ok=false, siga a orientacao.',
-  "={{ JSON.stringify({ p_lead_id: " + L + ".lead_id, p_servicos: $fromAI('servicos', 'Código(s) do catálogo separados por vírgula. Combo promocional = o código combo_* do catálogo; serviços avulsos juntos = vários códigos, ex.: cilios_fox_eyes,depil_buco', 'string'), p_data: $fromAI('data', 'Data AAAA-MM-DD que a cliente pediu, ou vazio para os próximos dias', 'string') || null, p_turno: $fromAI('turno', 'manha, tarde ou vazio', 'string') || null }) }}")
+  "={{ JSON.stringify({ p_lead_id: " + L + ".lead_id, p_servicos: $fromAI('servicos', 'Código(s) do catálogo separados por vírgula. Combo promocional = o código combo_* do catálogo; serviços avulsos juntos = vários códigos, ex.: cilios_fox_eyes,depil_buco', 'string'), p_data: $fromAI('data', 'AAAA-MM-DD para um dia específico; >AAAA-MM-DD para buscar a partir dessa data (ex.: semana que vem); vazio para os próximos dias', 'string') || null, p_turno: $fromAI('turno', 'manha, tarde ou vazio', 'string') || null }) }}")
 src += rpc_tool('tAgendar', 'agendar', 'lis_agendar',
   'Marca o horário na agenda da Lis. Só chame depois que a cliente ESCOLHEU um horário oferecido e confirmou. Passe os mesmos códigos e o campo inicio exatamente como veio de buscar_horarios. Só confirme para a cliente se voltar ok=true; senão siga a orientacao.',
   "={{ JSON.stringify({ p_lead_id: " + L + ".lead_id, p_servicos: $fromAI('servicos', 'Os mesmos códigos usados em buscar_horarios', 'string'), p_inicio: $fromAI('inicio', 'Campo inicio exatamente como veio de buscar_horarios', 'string') }) }}")

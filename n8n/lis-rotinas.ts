@@ -17,7 +17,7 @@ const temPend = node({ type: 'n8n-nodes-base.filter', version: 2.2, config: { na
   conditions: [{ leftValue: expr("{{ !!$json.lead_id }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
   combinator: 'and' } } } });
 const laura = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
-  config: { name: "Laura responde", parameters: { workflowId: { __rl: true, mode: 'id', value: "1B0FFGEGR47jhFye" },
+  config: { name: "Laura responde", parameters: { mode: 'each', workflowId: { __rl: true, mode: 'id', value: "1B0FFGEGR47jhFye" },
     workflowInputs: { mappingMode: 'defineBelow', value: { "lead_id": expr("{{ $json.lead_id }}"), "message_id": expr("{{ $json.message_id }}") }, matchingColumns: [], schema: [{ id: "lead_id", displayName: "lead_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "message_id", displayName: "message_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }] },
     options: { waitForSubWorkflow: false } } } });
 const fups = node({
@@ -65,7 +65,7 @@ const mandaFoto = node({
       options: { timeout: 30000, response: { response: { neverError: true } } } } }
 });
 const mandaTexto = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
-  config: { name: "Enviar retomada", onError: 'continueRegularOutput', parameters: { workflowId: { __rl: true, mode: 'id', value: "T3okYMyx0BKK9DoV" },
+  config: { name: "Enviar retomada", onError: 'continueRegularOutput', parameters: { mode: 'each', workflowId: { __rl: true, mode: 'id', value: "T3okYMyx0BKK9DoV" },
     workflowInputs: { mappingMode: 'defineBelow', value: { "lead_id": expr("{{ $('Clientes para retomar').item.json.lead_id }}"), "telefone": expr("{{ $('Clientes para retomar').item.json.telefone }}"), "texto": expr("{{ String($('Escrever retomada').item.json.output || '').trim() }}") }, matchingColumns: [], schema: [{ id: "lead_id", displayName: "lead_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "telefone", displayName: "telefone", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "texto", displayName: "texto", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }] },
     options: { waitForSubWorkflow: false } } } });
 const contar = node({
@@ -87,7 +87,7 @@ const temLemb = node({ type: 'n8n-nodes-base.filter', version: 2.2, config: { na
   conditions: [{ leftValue: expr("{{ !!$json.lead_id }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
   combinator: 'and' } } } });
 const mandaLemb = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
-  config: { name: "Enviar lembrete", onError: 'continueRegularOutput', parameters: { workflowId: { __rl: true, mode: 'id', value: "T3okYMyx0BKK9DoV" },
+  config: { name: "Enviar lembrete", onError: 'continueRegularOutput', parameters: { mode: 'each', workflowId: { __rl: true, mode: 'id', value: "T3okYMyx0BKK9DoV" },
     workflowInputs: { mappingMode: 'defineBelow', value: { "lead_id": expr("{{ $('Tem lembrete?').item.json.lead_id }}"), "telefone": expr("{{ $('Tem lembrete?').item.json.telefone }}"), "texto": expr("{{ $('Tem lembrete?').item.json.texto }}") }, matchingColumns: [], schema: [{ id: "lead_id", displayName: "lead_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "telefone", displayName: "telefone", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "texto", displayName: "texto", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }] },
     options: { waitForSubWorkflow: false } } } });
 const marcar = node({

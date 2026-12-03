@@ -10,7 +10,7 @@ Mesmo padrão dos outros clientes (Reginaldo / Cabelos by Karol): **Supabase + n
 |---|---|
 | Banco | Supabase `neeffqfzbvxqxfwoftbl` (migrations em [`supabase/migrations`](supabase/migrations)) |
 | Agente e automações | n8n `n8n-n8n.dgwpoe.easypanel.host`, workflows `LIS · …` (código em [`n8n/`](n8n), IDs em [`n8n/ids.json`](n8n/ids.json)) |
-| Prompt da Laura | [`agente/prompt-laura.md`](agente/prompt-laura.md) |
+| Prompt da Laura | [`agente/prompt-laura.md`](agente/prompt-laura.md) — o cabeçalho fica no n8n; as regras (de ORDEM DE PRIORIDADE em diante) ficam em `config_bot.prompt_regras` e são lidas a cada mensagem |
 | CRM | [`crm/`](crm) → Vercel, projeto `crm-studio-lis` |
 | WhatsApp | Evolution `n8n-evolution-api.dgwpoe.easypanel.host`, instância `studiolis` |
 
@@ -62,6 +62,12 @@ e rode `insert into public.equipe (email, nome) values ('email@...', 'Nome');` �
   e a retomada usa a arte "Nossos procedimentos".
 - Valor do desconto de depilação com várias áreas (hoje passa para a Lis) e data do Laser Day de fevereiro.
 - Calendário de dezembro (arte) diz seg–sáb 9h–19h e domingo 9h–15h; a agenda segue o questionário (segunda folga, almoço). Confirmar com a Lis.
+
+## Teste ponta a ponta (02/12)
+
+Micro, lábios, cílios, design (objeção de preço), cartão (passa para a Lis) e agendamento com taxa de R$ 30 testados com números fictícios.
+Corrigido no teste: rotina respondia só 1 cliente por vez (as outras ficavam marcadas como respondidas), partes da mensagem fora de ordem,
+"semana que vem" (busca `>AAAA-MM-DD`), valor antes da agenda, saudação única, mensagens picotadas (`---` ou parágrafos, até 3).
 
 ## Cuidados pós-procedimento (01/12)
 

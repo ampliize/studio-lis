@@ -61,7 +61,7 @@ const salvarTx = node({
 const esperar = node({ type: 'n8n-nodes-base.wait', version: 1.1, config: { name: 'Esperar a cliente terminar de digitar',
   parameters: { amount: expr("{{ $('Registrar entrada').item.json.janela_segundos || 15 }}") } } });
 const chamarLaura = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
-  config: { name: "Chamar a Laura", parameters: { workflowId: { __rl: true, mode: 'id', value: "1B0FFGEGR47jhFye" },
+  config: { name: "Chamar a Laura", parameters: { mode: 'each', workflowId: { __rl: true, mode: 'id', value: "1B0FFGEGR47jhFye" },
     workflowInputs: { mappingMode: 'defineBelow', value: { "lead_id": expr("{{ $('Registrar entrada').item.json.lead_id }}"), "message_id": expr("{{ $('Registrar entrada').item.json.message_id }}") }, matchingColumns: [], schema: [{ id: "lead_id", displayName: "lead_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "message_id", displayName: "message_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }] },
     options: { waitForSubWorkflow: false } } } });
 

@@ -154,7 +154,7 @@ function Inner() {
         <div className="card">
           <h3>Como funciona</h3>
           <p className="muted" style={{ marginTop: 0 }}>
-            Depois de conectado, toda mensagem que chegar neste WhatsApp vai para a Laura, que atende das 8h às 20h, explica os procedimentos, passa valores e agenda. Fora desse horário ela responde no dia seguinte às 8h.
+            Depois de conectado, toda mensagem que chegar neste WhatsApp vai para a Laura, que atende no horário definido abaixo (ia_hora_inicio e ia_hora_fim), explica os procedimentos, passa valores e agenda. Fora desse horário ela responde no dia seguinte às 8h.
           </p>
           <p className="muted">
             Se você responder uma cliente pelo celular, a Laura pausa naquela conversa e volta sozinha depois de 3 horas sem mensagem sua (ou na hora, com “Devolver para a Laura”). Para testar antes de liberar para todas, preencha numeros_teste abaixo.
@@ -162,6 +162,7 @@ function Inner() {
           <p className="muted">Mantenha o celular com internet. Se o WhatsApp desconectar, gere um novo QR Code aqui.</p>
         </div>
       </div>
+      <Treinamento />
       <Fotos />
       <ConfigEditor />
     </>
@@ -169,6 +170,85 @@ function Inner() {
 }
 
 type Cfg = { chave: string; valor: unknown; descricao: string | null };
+// parâmetros técnicos que não aparecem para a equipe
+const OCULTOS = ["prompt_regras", "n8n_webhook_atendimento_url", "n8n_webhook_crm_enviar_url", "n8n_webhook_whatsapp_url", "evolution_base_url", "evolution_instancia"];
+
+type Treino = { id: string; quando: string; resposta: string; ativo: boolean; criado_por: string | null; created_at: string };
+
+// A Lis ensina a Laura: cada item vira uma regra com prioridade máxima no atendimento (já vale na próxima mensagem).
+function Treinamento() {
+  const [itens, setItens] = useState<Treino[]>([]);
+  const [quando, setQuando] = useState("");
+  const [resposta, setResposta] = useState("");
+  const [editando, setEditando] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const load = useCallback(() => {
+    supabase.from("treinamento_laura").select("*").order("created_at", { ascending: false }).then(({ data }) => setItens((data as Treino[]) ?? []));
+  }, []);
+  useEffect(load, [load]);
+
+  async function salvar() {
+    if (!quando.trim() || !resposta.trim()) { setMsg("Preencha a situação e o que a Laura deve fazer."); return; }
+    const { data: u } = await supabase.auth.getUser();
+    const row = { quando: quando.trim(), resposta: resposta.trim() };
+    const { error } = editando
+      ? await supabase.from("treinamento_laura").update(row).eq("id", editando)
+      : await supabase.from("treinamento_laura").insert({ ...row, criado_por: u.user?.email ?? null });
+    setMsg(error ? `Erro: ${error.message}` : "Salvo. A Laura já usa isso na próxima mensagem.");
+    if (!error) { setQuando(""); setResposta(""); setEditando(null); load(); }
+  }
+  async function alternar(t: Treino) {
+    await supabase.from("treinamento_laura").update({ ativo: !t.ativo }).eq("id", t.id); load();
+  }
+  async function excluir(t: Treino) {
+    if (!confirm("Excluir este ensinamento?")) return;
+    await supabase.from("treinamento_laura").delete().eq("id", t.id); load();
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h3>Treinar a Laura</h3>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Ensine a Laura como você atende. Descreva a situação e o que ela deve fazer ou responder, com as suas palavras.
+        Vale na hora, para todas as conversas, e tem prioridade sobre as outras regras.
+      </p>
+      <div className="grid" style={{ display: "grid", gap: 8 }}>
+        <label>Quando acontecer…
+          <input style={{ width: "100%" }} placeholder="Ex.: Cliente pergunta se faz depilação a laser" value={quando} onChange={(e) => setQuando(e.target.value)} />
+        </label>
+        <label>A Laura deve…
+          <textarea style={{ width: "100%", minHeight: 90 }} placeholder="Ex.: Dizer que não trabalho com depilação a laser, mas faço depilação com cera, e perguntar qual área ela quer fazer."
+            value={resposta} onChange={(e) => setResposta(e.target.value)} />
+        </label>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn primary" onClick={salvar}>{editando ? "Salvar alteração" : "Ensinar a Laura"}</button>
+          {editando && <button className="btn" onClick={() => { setEditando(null); setQuando(""); setResposta(""); }}>Cancelar</button>}
+        </div>
+        {msg && <p className="muted">{msg}</p>}
+      </div>
+      {itens.length > 0 && (
+        <div className="table-wrap" style={{ marginTop: 12 }}>
+          <table className="stack plain">
+            <thead><tr><th>Quando</th><th>A Laura deve</th><th>Ativo</th><th></th></tr></thead>
+            <tbody>
+              {itens.map((t) => (
+                <tr key={t.id} style={{ opacity: t.ativo ? 1 : 0.5 }}>
+                  <td data-label="Quando"><b>{t.quando}</b></td>
+                  <td data-label="A Laura deve">{t.resposta}</td>
+                  <td data-label="Ativo"><label className="row"><input type="checkbox" checked={t.ativo} onChange={() => alternar(t)} />{t.ativo ? "Sim" : "Não"}</label></td>
+                  <td className="actions">
+                    <button className="btn" onClick={() => { setEditando(t.id); setQuando(t.quando); setResposta(t.resposta); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
+                    <button className="btn" onClick={() => excluir(t)}>Excluir</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ConfigEditor() {
   const [rows, setRows] = useState<Cfg[]>([]);
@@ -177,7 +257,7 @@ function ConfigEditor() {
 
   const load = useCallback(() => {
     supabase.from("config_bot").select("chave,valor,descricao").order("chave").then(({ data }) => {
-      const r = (data as Cfg[]) ?? [];
+      const r = ((data as Cfg[]) ?? []).filter((x) => !OCULTOS.includes(x.chave));
       setRows(r);
       setDraft(Object.fromEntries(r.map((x) => [x.chave, typeof x.valor === "string" ? x.valor : JSON.stringify(x.valor)])));
     });
@@ -206,7 +286,9 @@ function ConfigEditor() {
               <tr key={c.chave}>
                 <td style={{ maxWidth: 320 }}><b>{c.chave}</b><div className="muted" style={{ fontSize: 12 }}>{c.descricao}</div></td>
                 <td className="full" style={{ minWidth: 260 }}>
-                  <input style={{ width: "100%" }} value={draft[c.chave] ?? ""} onChange={(e) => setDraft({ ...draft, [c.chave]: e.target.value })} />
+                  {String(draft[c.chave] ?? "").length > 60
+                    ? <textarea style={{ width: "100%", minHeight: 60 }} value={draft[c.chave] ?? ""} onChange={(e) => setDraft({ ...draft, [c.chave]: e.target.value })} />
+                    : <input style={{ width: "100%" }} value={draft[c.chave] ?? ""} onChange={(e) => setDraft({ ...draft, [c.chave]: e.target.value })} />}
                 </td>
                 <td className="actions"><button className="btn" onClick={() => save(c)}>Salvar</button></td>
               </tr>

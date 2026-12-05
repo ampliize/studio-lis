@@ -17,6 +17,8 @@ src += code('dividir', 'Dividir em mensagens', r"""const t = String($('Recebe re
 if (!t || t.toUpperCase() === 'NO_REPLY') return [];
 let partes = t.split(/\s+---+\s+|^\s*---+\s*$/m).map(s => s.trim()).filter(s => s && s.toUpperCase() !== 'NO_REPLY' && !/^-+$/.test(s));
 if (partes.length === 1) { const p2 = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean); if (p2.length >= 2 && p2.length <= 3 && p2.every(s => s.length <= 450)) partes = p2; }
+// sem travessão (pedido da Lis)
+partes = partes.map(s => s.replace(/\s*[\u2014\u2013]\s*(?=[.!?]|$)/g, '').replace(/\s+[\u2014\u2013]\s+/g, ', ').replace(/[\u2014\u2013]/g, ', ').replace(/,\s*,/g, ',').trim());
 partes = partes.slice(0, 3);
 return partes.map((texto, i) => ({ json: { texto, ordem: i } }));""")
 src += rpc('registrar', 'Registrar e checar repetição', 'sdr_outbound',
@@ -106,7 +108,7 @@ src += tool_wf('tFotos', 'enviar_fotos', ID('enviar_fotos'),
   {'lead_id': '={{ ' + L + '.lead_id }}', 'telefone': '={{ ' + L + '.telefone }}',
    'chave': "={{ $fromAI('chave', 'Chave das fotos (uma das FOTOS DISPONÍVEIS)', 'string') }}"})
 src += tool_wf('tTransferir', 'transferir_para_lis', ID('transferir'),
-  'Pausa a Laura nesta conversa e avisa a Lis no WhatsApp. Na mesma resposta, mande só uma mensagem curta dizendo que vai chamar a Lis e que ela já responde. Motivos: avaliacao_foto, micro_antiga, avaliacao_labios, remocao_tatuagem, reagendamento, cancelamento, comprovante, cursos, saude, pediu_humano, reclamacao, negociacao, agenda_cheia, nao_sabe_responder.',
+  'Pausa a Laura nesta conversa e avisa a Lis no WhatsApp. Na mesma resposta, mande só uma mensagem curta dizendo que vai chamar a Lis e que ela já responde. Motivos: avaliacao_foto, micro_antiga, avaliacao_labios, remocao_tatuagem, manutencao, reagendamento, cancelamento, comprovante, cursos, saude, pediu_humano, reclamacao, negociacao, agenda_cheia, nao_sabe_responder.',
   {'lead_id': '={{ ' + L + '.lead_id }}', 'motivo': "={{ $fromAI('motivo', 'Um dos motivos da descrição', 'string') }}",
    'resumo': "={{ $fromAI('resumo', 'Resumo para a Lis em 2 ou 3 frases: quem é a cliente, o que quer e o que já foi conversado', 'string') }}"})
 src += f"""const laura = node({{ type: '@n8n/n8n-nodes-langchain.agent', version: 3.1,

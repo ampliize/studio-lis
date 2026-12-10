@@ -303,9 +303,15 @@ function ConfigEditor() {
 
 type Midia = { id: string; chave: string; url: string; tipo: string; legenda: string | null; ordem: number; ativo: boolean };
 const CHAVES = [
-  { k: "tecnicas_sobrancelha", l: "Técnicas de micro (Microblading, Shadow, Shading Line)" },
-  { k: "sobrancelhas", l: "Trabalhos de sobrancelha" }, { k: "cilios", l: "Extensão de cílios" },
-  { k: "labios", l: "Micropigmentação labial" }, { k: "laser", l: "Laser (antes e depois)" },
+  { k: "tecnicas_sobrancelha", l: "Micro de sobrancelhas · card das técnicas" },
+  { k: "sobrancelhas", l: "Design / henna / brow lamination" }, { k: "cilios", l: "Extensão de cílios · card das técnicas" },
+  { k: "labios", l: "Micro labial · fotos das técnicas" },
+  { k: "laser_virilha", l: "Laser · clareamento de virilha" }, { k: "laser_interno_coxas", l: "Laser · clareamento de interno de coxas" },
+  { k: "laser_axilas", l: "Laser · clareamento de axilas" }, { k: "laser_outras_regioes", l: "Laser · clareamento de outras regiões" },
+  { k: "laser_remocao_micro", l: "Laser · remoção de micro (antes e depois)" }, { k: "laser_tatuagem", l: "Laser · remoção de tatuagem" },
+  { k: "laser_micro_antiga", l: "Laser · card para quem quer remover micro antiga e fazer nova" },
+  { k: "laser_tabela", l: "Laser · card de valores" }, { k: "laser_explicacao", l: "Laser · card de como o laser age" },
+  { k: "laser", l: "Laser · geral (sem região)" },
   { k: "depilacao", l: "Depilação" }, { k: "como_chegar", l: "Vídeo de como chegar ao studio" },
   { k: "tabela", l: "Tabela de serviços e combos" }, { k: "manutencao_micro", l: "Manutenção da micro" },
   { k: "cursos", l: "Cursos" }, { k: "politica_agendamento", l: "Política de agendamento" },
@@ -337,7 +343,7 @@ function Fotos() {
   return (
     <div className="card" style={{ marginBottom: 16 }}>
       <h3>Fotos e vídeos que a Laura envia</h3>
-      <p className="muted" style={{ marginTop: 0 }}>A Laura manda até 4 fotos por assunto durante o atendimento (ex.: as 3 técnicas de micro) e usa as fotos no follow-up de quem parou de responder.</p>
+      <p className="muted" style={{ marginTop: 0 }}>A Laura manda até 4 fotos por categoria durante o atendimento e usa as fotos no follow-up de quem parou de responder. No laser, cadastre as fotos por região: ela pergunta a região primeiro e manda só a foto daquela região. Para mudar uma foto de categoria, escolha no seletor embaixo dela.</p>
       <div className="toolbar" style={{ marginBottom: 12 }}>
         <select value={chave} onChange={(e) => setChave(e.target.value)}>{CHAVES.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}</select>
         <input placeholder="Legenda (opcional)" value={legenda} onChange={(e) => setLegenda(e.target.value)} />
@@ -346,10 +352,18 @@ function Fotos() {
       {msg && <p style={{ color: "var(--danger)" }}>{msg}</p>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10 }}>
         {items.map((m) => (
-          <div key={m.id} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 6, fontSize: 12 }}>
+          <div key={m.id} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 6, fontSize: 12, opacity: m.ativo ? 1 : 0.55 }}>
             {m.tipo === "video" ? <video src={m.url} style={{ width: "100%", borderRadius: 6 }} /> : /* eslint-disable-next-line @next/next/no-img-element */ <img src={m.url} alt={m.legenda ?? m.chave} style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 6 }} />}
-            <div className="muted">{CHAVES.find((c) => c.k === m.chave)?.l ?? m.chave}</div>
-            <button className="btn ghost sm danger" onClick={async () => { await supabase.from("midias").delete().eq("id", m.id); load(); }}>Remover</button>
+            <select style={{ width: "100%", fontSize: 12, marginTop: 4 }} value={m.chave}
+              onChange={async (e) => { await supabase.from("midias").update({ chave: e.target.value, ativo: true }).eq("id", m.id); load(); }}>
+              {!CHAVES.some((c) => c.k === m.chave) && <option value={m.chave}>{m.chave} (escolha a categoria)</option>}
+              {CHAVES.map((c) => <option key={c.k} value={c.k}>{c.l}</option>)}
+            </select>
+            <label className="row" style={{ gap: 4, marginTop: 4 }}>
+              <input type="checkbox" checked={m.ativo} onChange={async () => { await supabase.from("midias").update({ ativo: !m.ativo }).eq("id", m.id); load(); }} />
+              {m.ativo ? "A Laura usa" : "Desativada"}
+            </label>
+            <button className="btn ghost sm danger" onClick={async () => { if (!confirm("Remover esta foto?")) return; await supabase.from("midias").delete().eq("id", m.id); load(); }}>Remover</button>
           </div>
         ))}
       </div>

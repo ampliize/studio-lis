@@ -64,3 +64,8 @@ begin
   end if;
   execute d;
 end $$;
+
+-- 10/12: fotos do laser por região (a Lis recategoriza no CRM); tatuagem e reparo com os textos da Lis
+update public.midias set chave = 'laser_virilha', legenda = 'Clareamento de virilha, 30 dias após a 1ª sessão' where id = '7d6adf39-c2a9-4070-83ce-5d856b77ffb2';
+update public.midias set chave = 'laser_revisar', ativo = false where id in ('4fbac6bb-2df7-4ee3-bfdc-8b88dafa45f7','8e4c8a0b-7c11-4dba-8cc3-6b4762b54bdb');
+update public.servicos set preco_texto = 'o valor depende do tamanho da tatuagem, a Lis avalia pela foto' where codigo = 'laser_remocao_tatuagem';

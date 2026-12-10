@@ -304,13 +304,16 @@ function ConfigEditor() {
 type Midia = { id: string; chave: string; url: string; tipo: string; legenda: string | null; ordem: number; ativo: boolean };
 const CHAVES = [
   { k: "tecnicas_sobrancelha", l: "Micro de sobrancelhas · card das técnicas" },
-  { k: "sobrancelhas", l: "Design / henna / brow lamination" }, { k: "cilios", l: "Extensão de cílios · card das técnicas" },
+  { k: "brow_lamination", l: "Brow lamination · fotos" }, { k: "design_henna", l: "Design com henna · fotos" },
+  { k: "sobrancelhas", l: "Design de sobrancelhas · fotos" }, { k: "cilios", l: "Extensão de cílios · card das técnicas" },
   { k: "labios", l: "Micro labial · fotos das técnicas" },
   { k: "laser_virilha", l: "Laser · clareamento de virilha" }, { k: "laser_interno_coxas", l: "Laser · clareamento de interno de coxas" },
   { k: "laser_axilas", l: "Laser · clareamento de axilas" }, { k: "laser_outras_regioes", l: "Laser · clareamento de outras regiões" },
   { k: "laser_remocao_micro", l: "Laser · remoção de micro (antes e depois)" }, { k: "laser_tatuagem", l: "Laser · remoção de tatuagem" },
   { k: "laser_micro_antiga", l: "Laser · card para quem quer remover micro antiga e fazer nova" },
-  { k: "laser_tabela", l: "Laser · card de valores" }, { k: "laser_explicacao", l: "Laser · card de como o laser age" },
+  { k: "laser_manchas", l: "Laser · clareamento de manchas e melasma" }, { k: "laser_peeling", l: "Laser · Peeling de Hollywood" },
+  { k: "laser_servicos", l: "Laser · card dos serviços do Laser Day" },
+  { k: "laser_tabela", l: "Laser · card de valores" }, { k: "laser_explicacao", l: "Laser · card de como o laser age (clareamento/remoção)" },
   { k: "laser", l: "Laser · geral (sem região)" },
   { k: "depilacao", l: "Depilação" }, { k: "como_chegar", l: "Vídeo de como chegar ao studio" },
   { k: "tabela", l: "Tabela de serviços e combos" }, { k: "manutencao_micro", l: "Manutenção da micro" },

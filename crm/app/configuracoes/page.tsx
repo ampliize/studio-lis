@@ -313,6 +313,8 @@ const CHAVES = [
   { k: "laser_micro_antiga", l: "Laser · card para quem quer remover micro antiga e fazer nova" },
   { k: "laser_manchas", l: "Laser · clareamento de manchas e melasma" }, { k: "laser_peeling", l: "Laser · Peeling de Hollywood" },
   { k: "laser_servicos", l: "Laser · card dos serviços do Laser Day" },
+  { k: "laser_animacao_clareamento", l: "Laser · animação do clareamento" }, { k: "laser_animacao_remocao", l: "Laser · animação da remoção de micro" },
+  { k: "laser_animacao_tatuagem", l: "Laser · animação da remoção de tatuagem" },
   { k: "laser_tabela", l: "Laser · card de valores" }, { k: "laser_explicacao", l: "Laser · card de como o laser age (clareamento/remoção)" },
   { k: "laser", l: "Laser · geral (sem região)" },
   { k: "depilacao", l: "Depilação" }, { k: "como_chegar", l: "Vídeo de como chegar ao studio" },

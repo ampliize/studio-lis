@@ -18,7 +18,7 @@ const processar = ifElse({ version: 2.2, config: { name: "Laura deve responder?"
   combinator: 'and' } } } });
 const modelo = languageModel({ type: '@n8n/n8n-nodes-langchain.lmChatOpenAi', version: 1.3,
   config: { name: 'OpenAI', credentials: { openAiApi: newCredential('LIS OpenAI') },
-    parameters: { model: { __rl: true, mode: 'list', value: 'gpt-5-mini' }, options: { reasoningEffort: 'low', timeout: 90000, maxRetries: 2 } } } });
+    parameters: { model: { __rl: true, mode: 'list', value: 'gpt-5.4-mini' }, options: { reasoningEffort: 'low', timeout: 90000, maxRetries: 2 } } } });
 const tAtualizar = tool({
   type: 'n8n-nodes-base.httpRequestTool', version: 4.2,
   config: { name: "atualizar_cliente", credentials: supa,

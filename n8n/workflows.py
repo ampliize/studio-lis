@@ -92,7 +92,7 @@ src += rpc('lote', 'Carregar lote', 'sdr_batch', "={{ JSON.stringify({ p_lead_id
 src += iff('processar', 'Laura deve responder?', '{{ $json.processar === true }}')
 src += f"""const modelo = languageModel({{ type: '@n8n/n8n-nodes-langchain.lmChatOpenAi', version: 1.3,
   config: {{ name: 'OpenAI', credentials: {{ openAiApi: newCredential('LIS OpenAI') }},
-    parameters: {{ model: {{ __rl: true, mode: 'list', value: 'gpt-5-mini' }}, options: {{ reasoningEffort: 'low', timeout: 90000, maxRetries: 2 }} }} }} }});
+    parameters: {{ model: {{ __rl: true, mode: 'list', value: 'gpt-5.4-mini' }}, options: {{ reasoningEffort: 'low', timeout: 90000, maxRetries: 2 }} }} }} }});
 """
 src += rpc_tool('tAtualizar', 'atualizar_cliente', 'sdr_update_lead',
   'Salva na ficha da cliente o que ela informou. Chame sempre que descobrir um dado novo (nome, aniversário, procedimento de interesse, respostas do questionário, saúde, preferência de turno).',
@@ -298,7 +298,7 @@ src += rpc('fups', 'Clientes para retomar', 'sdr_followups_payload', extra=" exe
 src += filtro('temFup', 'Tem follow-up?', '{{ !!$json.lead_id }}')
 src += f"""const modelo = languageModel({{ type: '@n8n/n8n-nodes-langchain.lmChatOpenAi', version: 1.3,
   config: {{ name: 'OpenAI', credentials: {{ openAiApi: newCredential('LIS OpenAI') }},
-    parameters: {{ model: {{ __rl: true, mode: 'list', value: 'gpt-5-mini' }}, options: {{ reasoningEffort: 'low', timeout: 60000, maxRetries: 2 }} }} }} }});
+    parameters: {{ model: {{ __rl: true, mode: 'list', value: 'gpt-5.4-mini' }}, options: {{ reasoningEffort: 'low', timeout: 60000, maxRetries: 2 }} }} }} }});
 const escrever = node({{ type: '@n8n/n8n-nodes-langchain.agent', version: 3.1,
   config: {{ name: 'Escrever retomada', onError: 'continueRegularOutput',
     parameters: {{ promptType: 'define',

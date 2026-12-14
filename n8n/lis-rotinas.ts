@@ -33,7 +33,7 @@ const temFup = node({ type: 'n8n-nodes-base.filter', version: 2.2, config: { nam
   combinator: 'and' } } } });
 const modelo = languageModel({ type: '@n8n/n8n-nodes-langchain.lmChatOpenAi', version: 1.3,
   config: { name: 'OpenAI', credentials: { openAiApi: newCredential('LIS OpenAI') },
-    parameters: { model: { __rl: true, mode: 'list', value: 'gpt-5-mini' }, options: { reasoningEffort: 'low', timeout: 60000, maxRetries: 2 } } } });
+    parameters: { model: { __rl: true, mode: 'list', value: 'gpt-5.4-mini' }, options: { reasoningEffort: 'low', timeout: 60000, maxRetries: 2 } } } });
 const escrever = node({ type: '@n8n/n8n-nodes-langchain.agent', version: 3.1,
   config: { name: 'Escrever retomada', onError: 'continueRegularOutput',
     parameters: { promptType: 'define',

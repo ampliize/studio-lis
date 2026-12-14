@@ -3,7 +3,7 @@ import { workflow, node, trigger, ifElse, expr, newCredential } from '@n8n/workf
 // Lê os horários ocupados do app Minha Agenda (onde a Lis marca) e grava como bloqueios no Supabase.
 // API interna do app (não oficial): login em /oauth/token (token ~30 dias, guardado no staticData) e GET /appointments/weeklyAgenda.
 // Credencial "LIS Minha Agenda login" (Custom Auth), preenchida no n8n:
-//   {"headers":{"Authorization":"Basic <do app>"},"body":{"username":"<e-mail da Lis>","password":"<senha>"}}
+//   {"headers":{"Authorization":"Basic <do app>"},"qs":{"username":"<e-mail da Lis>","password":"<senha>"}}
 const supa = { httpHeaderAuth: { id: '0nRnK7SaYW8EmcuZ', name: 'LIS Supabase' } };
 const login = { httpCustomAuth: newCredential('LIS Minha Agenda login') };
 const API = 'https://api.minhaagendaapp.com.br';
@@ -24,9 +24,8 @@ const entrar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
   config: { name: 'Entrar no Minha Agenda', credentials: login,
     parameters: { method: 'POST', url: API + '/oauth/token', authentication: 'genericCredentialType', genericAuthType: 'httpCustomAuth',
       sendHeaders: true, headerParameters: { parameters: [{ name: 'Accept', value: 'application/json' }, { name: 'APP_IS_WEB', value: 'true' }] },
-      sendQuery: true, queryParameters: { parameters: [{ name: 'isWeb', value: 'true' }] }, // o portal manda isWeb na URL
-      sendBody: true, contentType: 'form-urlencoded',
-      bodyParameters: { parameters: [{ name: 'grant_type', value: 'password' }] },
+      // tudo na URL: o Custom Auth do n8n descarta o corpo form-urlencoded ("Missing grant type")
+      sendQuery: true, queryParameters: { parameters: [{ name: 'isWeb', value: 'true' }, { name: 'grant_type', value: 'password' }] },
       options: { timeout: 20000 } } } });
 
 const semanas = node({ type: 'n8n-nodes-base.code', version: 2,

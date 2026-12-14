@@ -1,46 +1,74 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Lock, Trash2, Zap } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Lock, Trash2, X, Zap } from "lucide-react";
 import Shell from "@/components/Shell";
 import { supabase, type Agendamento, type AgStatus, type Lead, type Servico } from "@/lib/supabase";
 import { AG_STATUS, brl, displayName, fmtWhen } from "@/lib/labels";
 
 type Row = Agendamento & { leads: Pick<Lead, "id" | "name" | "whatsapp_name" | "phone"> };
 type Bloqueio = { id: string; inicio: string; fim: string; motivo: string | null; origem: string; cliente: string | null; servico: string | null };
-// horário que a Lis marcou no app Minha Agenda (sincronizado a cada 10 min)
-type Item = { tipo: "crm"; inicio: string; r: Row } | { tipo: "app"; inicio: string; b: Bloqueio };
 type LaserDay = { id: string; data: string; inicio: string; fim: string; vagas: number; obs: string | null };
 type Opcao = { inicio: string; legivel: string };
+type Vista = "dia" | "semana" | "mes";
+type Kind = "laura" | "equipe" | "app" | "bloqueio";
+type Ev = { id: string; ini: string; fim: string; titulo: string; sub: string; kind: Kind; row?: Row; b?: Bloqueio };
 
 export default function AgendaPage() {
   return <Shell><Inner /></Shell>;
 }
 
-const dia = (d: string) => new Date(d).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
-const hora = (d: string) => new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-// "2026-11-21T09:00" digitado no input (horário de Salvador, UTC-3) → ISO
+// Tudo no horário de Salvador (UTC-3, sem horário de verão): datas viram "YYYY-MM-DD" e minutos do dia.
+const OFF = 3 * 3600e3;
+const wall = (iso: string) => new Date(new Date(iso).getTime() - OFF);
+const keyOf = (d: Date) => d.toISOString().slice(0, 10);
+const dayKey = (iso: string) => keyOf(wall(iso));
+const minOf = (iso: string) => { const d = wall(iso); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const isoAt = (key: string) => new Date(`${key}T00:00:00-03:00`).toISOString();
+const k2d = (key: string) => new Date(key + "T12:00:00Z");
+const addDays = (key: string, n: number) => { const d = k2d(key); d.setUTCDate(d.getUTCDate() + n); return keyOf(d); };
+const addMonths = (key: string, n: number) => { const d = k2d(key.slice(0, 8) + "01"); d.setUTCMonth(d.getUTCMonth() + n); return keyOf(d); };
+const monday = (key: string) => addDays(key, -((k2d(key).getUTCDay() + 6) % 7));
+const fmt = (key: string, o: Intl.DateTimeFormatOptions) => k2d(key).toLocaleDateString("pt-BR", { timeZone: "UTC", ...o });
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+// "2026-11-21T09:00" digitado no input (horário de Salvador) → ISO
 const localToIso = (v: string) => (v ? new Date(v + ":00-03:00").toISOString() : "");
+const hojeKey = () => dayKey(new Date().toISOString());
+const SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const KIND: Record<Kind, string> = { laura: "Marcado pela Laura", equipe: "Marcado no CRM", app: "Minha Agenda", bloqueio: "Bloqueado" };
+
+function range(vista: Vista, ref: string) {
+  if (vista === "dia") return { de: ref, dias: [ref] };
+  if (vista === "semana") { const m = monday(ref); return { de: m, dias: Array.from({ length: 7 }, (_, i) => addDays(m, i)) }; }
+  const m = monday(ref.slice(0, 8) + "01");
+  return { de: m, dias: Array.from({ length: 42 }, (_, i) => addDays(m, i)) };
+}
 
 function Inner() {
+  const [vista, setVista] = useState<Vista>("semana");
+  const [ref, setRef] = useState(hojeKey);
   const [rows, setRows] = useState<Row[]>([]);
-  const [tab, setTab] = useState<"proximos" | "passados">("proximos");
   const [bloqueios, setBloqueios] = useState<Bloqueio[]>([]);
   const [lasers, setLasers] = useState<LaserDay[]>([]);
   const [novo, setNovo] = useState(false);
+  const [sel, setSel] = useState<Ev | null>(null);
+  const { dias } = useMemo(() => range(vista, ref), [vista, ref]);
+  const de = dias[0], ate = addDays(dias[dias.length - 1], 1);
 
   const load = useCallback(async () => {
     const now = new Date().toISOString();
-    let q = supabase.from("agendamentos").select("*, leads(id,name,whatsapp_name,phone)");
-    q = tab === "proximos" ? q.gte("fim", now).order("inicio") : q.lt("fim", now).order("inicio", { ascending: false });
-    const [a, b, l] = await Promise.all([
-      q.limit(300),
-      tab === "proximos" ? supabase.from("bloqueios").select("*").gte("fim", now).order("inicio")
-        : supabase.from("bloqueios").select("*").eq("origem", "minha_agenda").lt("fim", now).order("inicio", { ascending: false }).limit(300),
+    const [a, b, l, m] = await Promise.all([
+      supabase.from("agendamentos").select("*, leads(id,name,whatsapp_name,phone)").lt("inicio", isoAt(ate)).gt("fim", isoAt(de)).order("inicio").limit(1000),
+      supabase.from("bloqueios").select("*").lt("inicio", isoAt(ate)).gt("fim", isoAt(de)).order("inicio").limit(1000),
       supabase.from("laser_days").select("*").gte("data", now.slice(0, 10)).order("data"),
+      supabase.from("bloqueios").select("*").eq("origem", "manual").gte("fim", now).order("inicio"),
     ]);
-    setRows((a.data as Row[]) ?? []); setBloqueios((b.data as Bloqueio[]) ?? []); setLasers((l.data as LaserDay[]) ?? []);
-  }, [tab]);
+    setRows((a.data as Row[]) ?? []);
+    const manuais = (m.data as Bloqueio[]) ?? [];
+    setBloqueios([...((b.data as Bloqueio[]) ?? []), ...manuais.filter((x) => !(b.data ?? []).some((y: Bloqueio) => y.id === x.id))]);
+    setLasers((l.data as LaserDay[]) ?? []);
+  }, [de, ate]);
 
   useEffect(() => {
     load();
@@ -50,6 +78,26 @@ function Inner() {
     return () => { supabase.removeChannel(ch); };
   }, [load]);
 
+  const eventos = useMemo<Ev[]>(() => [
+    ...rows.map((r) => ({ id: r.id, ini: r.inicio, fim: r.fim, titulo: displayName(r.leads), sub: r.descricao ?? "", kind: (r.origem === "ia" ? "laura" : "equipe") as Kind, row: r })),
+    ...bloqueios.filter((b) => b.inicio < isoAt(ate) && b.fim > isoAt(de)).map((b) => {
+      const atend = b.origem === "minha_agenda" && !b.motivo?.endsWith("bloqueio");
+      return { id: b.id, ini: b.inicio, fim: b.fim, kind: (atend ? "app" : "bloqueio") as Kind, b,
+        titulo: atend ? b.cliente ?? "Cliente" : "Bloqueado",
+        sub: (atend ? b.servico : b.origem === "minha_agenda" ? b.servico : b.motivo) ?? "" };
+    }),
+  ].sort((x, y) => x.ini.localeCompare(y.ini)), [rows, bloqueios, de, ate]);
+
+  const porDia = useMemo(() => {
+    const g: Record<string, Ev[]> = {};
+    for (const e of eventos) {
+      // evento que atravessa dias aparece em cada um deles
+      for (let k = dayKey(e.ini); k <= dayKey(new Date(new Date(e.fim).getTime() - 1).toISOString()); k = addDays(k, 1)) (g[k] ??= []).push(e);
+    }
+    return g;
+  }, [eventos]);
+  const laserDe = useMemo(() => new Set(lasers.map((l) => l.data)), [lasers]);
+
   async function setStatus(a: Row, status: AgStatus) {
     if (status === "cancelado" && !confirm("Cancelar este horário? Ele volta a ficar livre para a Laura oferecer.")) return;
     const patch: Partial<Agendamento> = { status };
@@ -58,84 +106,181 @@ function Inner() {
     const stage = status === "atendido" ? "atendida" : status === "no_show" ? "no_show" : status === "confirmado" ? "agendado" : null;
     if (stage) await supabase.from("leads").update({ stage }).eq("id", a.lead_id);
     await supabase.from("lead_events").insert({ lead_id: a.lead_id, type: "agendamento_" + status, actor: "equipe" });
-    load();
+    setSel(null); load();
   }
 
-  const grupos = useMemo(() => {
-    const itens: Item[] = [
-      ...rows.map((r) => ({ tipo: "crm" as const, inicio: r.inicio, r })),
-      ...bloqueios.filter((b) => b.origem === "minha_agenda").map((b) => ({ tipo: "app" as const, inicio: b.inicio, b })),
-    ].sort((x, y) => (tab === "proximos" ? 1 : -1) * x.inicio.localeCompare(y.inicio));
-    const g: Record<string, Item[]> = {};
-    for (const i of itens) (g[dia(i.inicio)] ??= []).push(i);
-    return Object.entries(g);
-  }, [rows, bloqueios, tab]);
+  const passo = (n: number) => setRef((r) => vista === "mes" ? addMonths(r, n) : addDays(r, n * (vista === "semana" ? 7 : 1)));
+  const titulo = cap(vista === "dia" ? fmt(ref, { weekday: "long", day: "numeric", month: "long" })
+    : vista === "semana" ? `${fmt(dias[0], { day: "numeric", month: "short" })} – ${fmt(dias[6], { day: "numeric", month: "short", year: "numeric" })}`
+    : fmt(ref, { month: "long", year: "numeric" }));
+  const abrirDia = (k: string) => { setRef(k); setVista("dia"); };
 
   return (
     <>
       <div className="page-head">
-        <div><h1>Agenda</h1><p>Horários marcados pela Laura, pelo CRM e pelo app Minha Agenda (atualiza a cada 10 minutos).</p></div>
-        <div className="toolbar">
-          <div className="seg">
-            <button className={tab === "proximos" ? "on" : ""} onClick={() => setTab("proximos")}>Próximos</button>
-            <button className={tab === "passados" ? "on" : ""} onClick={() => setTab("passados")}>Passados</button>
-          </div>
-          <button className="btn primary" onClick={() => setNovo((v) => !v)}><CalendarPlus size={15} />Novo horário</button>
-        </div>
+        <div><h1>Agenda</h1><p>Horários da Laura, do CRM e do app Minha Agenda (atualiza a cada 10 minutos).</p></div>
+        <button className="btn primary" onClick={() => setNovo((v) => !v)}><CalendarPlus size={15} />Novo horário</button>
       </div>
 
       {novo && <NovoHorario onDone={() => { setNovo(false); load(); }} />}
 
-      <div className="grid three">
-        <div className="card p0 table-wrap">
-          {grupos.length === 0 && (
-            <div className="vazio">
-              <span className="arco"><CalendarPlus size={20} /></span>
-              <b>{tab === "proximos" ? "Agenda livre por enquanto" : "Nenhum atendimento no histórico"}</b>
-              <span>{tab === "proximos" ? "Os horários que a Laura marcar aparecem aqui. Para marcar você mesma, use Novo horário." : "Atendimentos passados aparecem aqui para marcar presença ou falta."}</span>
-            </div>
-          )}
-          {grupos.map(([d, items]) => (
-            <div key={d}>
-              <div style={{ padding: "10px 18px", background: "var(--panel-2)", fontWeight: 600, textTransform: "capitalize", borderBottom: "1px solid var(--border)" }}>{d}</div>
-              <table className="stack">
-                <tbody>
-                  {items.map((it) => it.tipo === "app" ? (
-                    <tr key={it.b.id}>
-                      <td data-label="Hora" style={{ width: 110 }}><b>{hora(it.b.inicio)}–{hora(it.b.fim)}</b></td>
-                      <td data-label="Cliente"><b>{it.b.cliente ?? (it.b.motivo?.endsWith("bloqueio") ? "Horário bloqueado" : "Cliente")}</b><div className="muted" style={{ fontSize: 12 }}>pelo Minha Agenda</div></td>
-                      <td data-label="Serviço">{it.b.servico ?? ""}</td>
-                      <td data-label="Status"><span className="badge">Minha Agenda</span></td>
-                      <td className="actions" />
-                    </tr>
-                  ) : ((a) => (
-                    <tr key={a.id} style={a.status === "cancelado" ? { opacity: .5 } : undefined}>
-                      <td data-label="Hora" style={{ width: 110 }}><b>{hora(a.inicio)}–{hora(a.fim)}</b></td>
-                      <td data-label="Cliente"><Link href={`/leads/${a.lead_id}`}><b>{displayName(a.leads)}</b></Link><div className="muted" style={{ fontSize: 12 }}>{a.origem === "ia" ? "pela Laura" : "pela equipe"}</div></td>
-                      <td data-label="Serviço">{a.descricao}<div className="muted" style={{ fontSize: 12 }}>{brl(a.valor)}{a.sinal_valor ? ` · sinal ${brl(a.sinal_valor)}${a.sinal_pago ? " pago" : ""}` : ""}</div></td>
-                      <td data-label="Status"><span className={`badge ${AG_STATUS[a.status].cls}`}>{AG_STATUS[a.status].label}</span></td>
-                      <td className="actions" style={{ whiteSpace: "nowrap" }}>
-                        {a.status === "aguardando_sinal" && <button className="btn sm primary" onClick={() => setStatus(a, "confirmado")}>Sinal recebido</button>}
-                        {(a.status === "confirmado" || a.status === "aguardando_sinal") && <>
-                          {" "}{tab === "passados" && <button className="btn sm" onClick={() => setStatus(a, "atendido")}>Atendida</button>}
-                          {" "}{tab === "passados" && <button className="btn sm danger" onClick={() => setStatus(a, "no_show")}>Faltou</button>}
-                          {" "}<button className="btn sm danger" onClick={() => setStatus(a, "cancelado")}>Cancelar</button>
-                        </>}
-                      </td>
-                    </tr>
-                  ))(it.r))}
-                </tbody>
-              </table>
-            </div>
-          ))}
+      <div className="card p0 cal">
+        <div className="cal-bar">
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn sm" onClick={() => setRef(hojeKey())}>Hoje</button>
+            <button className="btn ghost sm" aria-label="Anterior" onClick={() => passo(-1)}><ChevronLeft size={16} /></button>
+            <button className="btn ghost sm" aria-label="Próximo" onClick={() => passo(1)}><ChevronRight size={16} /></button>
+            <h2 className="cal-title">{titulo}</h2>
+          </div>
+          <div className="seg">
+            {(["dia", "semana", "mes"] as Vista[]).map((v) => (
+              <button key={v} className={vista === v ? "on" : ""} onClick={() => setVista(v)}>{v === "dia" ? "Dia" : v === "semana" ? "Semana" : "Mês"}</button>
+            ))}
+          </div>
+        </div>
+        <div className="cal-legend">
+          {(Object.keys(KIND) as Kind[]).map((k) => <span key={k}><i className={`dot k-${k}`} />{KIND[k]}</span>)}
+          <span><Zap size={12} color="var(--gold)" />Laser Day</span>
         </div>
 
-        <div className="grid" style={{ alignContent: "start" }}>
-          <Bloqueios items={tab === "proximos" ? bloqueios.filter((b) => b.origem !== "minha_agenda") : []} onChange={load} />
-          <LaserDays items={lasers} onChange={load} />
-        </div>
+        {vista === "mes"
+          ? <Mes dias={dias} ref_={ref} porDia={porDia} laser={laserDe} onDia={abrirDia} onEv={setSel} />
+          : <Grade dias={dias} porDia={porDia} laser={laserDe} onDia={abrirDia} onEv={setSel} />}
       </div>
+
+      <div className="grid two" style={{ marginTop: 16 }}>
+        <Bloqueios items={bloqueios.filter((b) => b.origem === "manual" && b.fim > new Date().toISOString())} onChange={load} />
+        <LaserDays items={lasers} onChange={load} />
+      </div>
+
+      {sel && <Detalhe ev={sel} onClose={() => setSel(null)} onStatus={setStatus} onChange={() => { setSel(null); load(); }} />}
     </>
+  );
+}
+
+// grade de horários (dia ou semana); sobreposições dividem a largura da coluna
+function Grade({ dias, porDia, laser, onDia, onEv }: { dias: string[]; porDia: Record<string, Ev[]>; laser: Set<string>; onDia: (k: string) => void; onEv: (e: Ev) => void }) {
+  const hoje = hojeKey();
+  const [agora, setAgora] = useState(() => minOf(new Date().toISOString()));
+  useEffect(() => { const t = setInterval(() => setAgora(minOf(new Date().toISOString())), 60000); return () => clearInterval(t); }, []);
+  const todos = dias.flatMap((d) => porDia[d] ?? []);
+  const h0 = Math.min(8, ...todos.map((e) => Math.floor(minOf(e.ini) / 60)));
+  const h1 = Math.max(20, ...todos.map((e) => Math.ceil((minOf(e.fim) || 1440) / 60)));
+  const H = 52, top = (m: number) => ((m - h0 * 60) / 60) * H;
+  const horas = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
+
+  return (
+    <div className={`cal-scroll ${dias.length > 1 ? "semana" : "dia"}`}>
+      <div className="cal-grid" style={{ gridTemplateColumns: `56px repeat(${dias.length}, minmax(0, 1fr))` }}>
+        <div className="cal-head corner" />
+        {dias.map((d) => (
+          <button key={d} className={`cal-head ${d === hoje ? "hoje" : ""}`} onClick={() => onDia(d)}>
+            <span>{SEMANA[(k2d(d).getUTCDay() + 6) % 7]}</span><b>{fmt(d, { day: "numeric" })}</b>
+            {laser.has(d) && <Zap size={12} color="var(--gold)" aria-label="Laser Day" />}
+          </button>
+        ))}
+        <div className="cal-hours">{horas.map((h) => <div key={h} style={{ height: H }}>{hhmm(h * 60)}</div>)}</div>
+        {dias.map((d) => {
+          const lista = lanes((porDia[d] ?? []).map((e) => ({ e, s: Math.max(dayKey(e.ini) < d ? 0 : minOf(e.ini), h0 * 60), f: Math.min(dayKey(e.fim) > d ? 1440 : minOf(e.fim) || 1440, h1 * 60) })));
+          return (
+            <div key={d} className={`cal-col ${d === hoje ? "hoje" : ""}`} style={{ height: horas.length * H }}>
+              {horas.map((h) => <div key={h} className="cal-line" style={{ top: (h - h0) * H }} />)}
+              {lista.map(({ e, s, f, col, cols }) => (
+                <button key={e.id + d} className={`cal-ev k-${e.kind} ${e.row?.status === "cancelado" ? "cancelado" : ""} ${e.row?.status === "aguardando_sinal" ? "sinal" : ""}`}
+                  style={{ top: top(s) + 1, height: Math.max(top(f) - top(s) - 2, 20), left: `calc(${(col / cols) * 100}% + 2px)`, width: `calc(${100 / cols}% - 4px)` }}
+                  onClick={() => onEv(e)} title={`${hhmm(minOf(e.ini))}–${hhmm(minOf(e.fim))} ${e.titulo}${e.sub ? " · " + e.sub : ""}`}>
+                  <b>{e.titulo}</b>
+                  <span>{hhmm(minOf(e.ini))}–{hhmm(minOf(e.fim))}{e.sub ? ` · ${e.sub}` : ""}</span>
+                </button>
+              ))}
+              {d === hoje && agora >= h0 * 60 && agora <= h1 * 60 && <div className="cal-now" style={{ top: top(agora) }} />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function lanes<T extends { s: number; f: number }>(items: T[]) {
+  const out: (T & { col: number; cols: number })[] = [];
+  let grupo: (T & { col: number })[] = [], fimGrupo = -1;
+  const fecha = () => {
+    const cols = grupo.reduce((n, x) => Math.max(n, x.col + 1), 0);
+    grupo.forEach((x) => out.push({ ...x, cols }));
+    grupo = [];
+  };
+  for (const it of [...items].sort((a, b) => a.s - b.s)) {
+    if (grupo.length && it.s >= fimGrupo) fecha();
+    const ocupadas = grupo.filter((x) => x.f > it.s).map((x) => x.col);
+    let col = 0; while (ocupadas.includes(col)) col++;
+    grupo.push({ ...it, col }); fimGrupo = Math.max(fimGrupo, it.f);
+  }
+  fecha();
+  return out;
+}
+
+function Mes({ dias, ref_, porDia, laser, onDia, onEv }: { dias: string[]; ref_: string; porDia: Record<string, Ev[]>; laser: Set<string>; onDia: (k: string) => void; onEv: (e: Ev) => void }) {
+  const hoje = hojeKey(), mes = ref_.slice(0, 7);
+  return (
+    <div className="cal-month">
+      {SEMANA.map((s) => <div key={s} className="cal-wd">{s}</div>)}
+      {dias.map((d) => {
+        const evs = porDia[d] ?? [];
+        return (
+          <div key={d} className={`cal-cell ${d.slice(0, 7) !== mes ? "fora" : ""} ${d === hoje ? "hoje" : ""}`} onClick={() => onDia(d)}>
+            <div className="cal-cell-head"><b>{fmt(d, { day: "numeric" })}</b>{laser.has(d) && <Zap size={12} color="var(--gold)" aria-label="Laser Day" />}</div>
+            <div className="cal-chips">
+              {evs.slice(0, 3).map((e) => (
+                <button key={e.id} className={`cal-chip k-${e.kind} ${e.row?.status === "cancelado" ? "cancelado" : ""}`} onClick={(ev) => { ev.stopPropagation(); onEv(e); }}>
+                  <i className={`dot k-${e.kind}`} /><span>{hhmm(minOf(e.ini))}</span> {e.titulo}
+                </button>
+              ))}
+              {evs.length > 3 && <span className="cal-more">+{evs.length - 3} mais</span>}
+            </div>
+            {evs.length > 0 && <div className="cal-dots">{evs.slice(0, 4).map((e) => <i key={e.id} className={`dot k-${e.kind}`} />)}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Detalhe({ ev, onClose, onStatus, onChange }: { ev: Ev; onClose: () => void; onStatus: (a: Row, s: AgStatus) => void; onChange: () => void }) {
+  const a = ev.row, passado = ev.fim < new Date().toISOString();
+  useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [onClose]);
+  return (
+    <div className="cal-overlay" onClick={onClose}>
+      <div className="card cal-detail" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <span className="badge"><i className={`dot k-${ev.kind}`} />{KIND[ev.kind]}</span>
+          <button className="btn ghost sm" aria-label="Fechar" onClick={onClose}><X size={16} /></button>
+        </div>
+        <h3 style={{ margin: "12px 0 2px", fontSize: 20 }}>{a ? <Link href={`/leads/${a.lead_id}`}>{ev.titulo}</Link> : ev.titulo}</h3>
+        <p className="muted" style={{ margin: 0 }}>
+          {cap(fmt(dayKey(ev.ini), { weekday: "long", day: "numeric", month: "long" }))} · {hhmm(minOf(ev.ini))}–{hhmm(minOf(ev.fim))}
+        </p>
+        {ev.sub && <p style={{ margin: "10px 0 0" }}>{ev.sub}</p>}
+        {a && <>
+          <p className="muted" style={{ margin: "6px 0 0", fontSize: 13 }}>{brl(a.valor)}{a.sinal_valor ? ` · sinal ${brl(a.sinal_valor)}${a.sinal_pago ? " pago" : ""}` : ""}</p>
+          <div style={{ marginTop: 10 }}><span className={`badge ${AG_STATUS[a.status].cls}`}>{AG_STATUS[a.status].label}</span></div>
+          {(a.status === "confirmado" || a.status === "aguardando_sinal") && (
+            <div className="row wrap" style={{ gap: 6, marginTop: 16 }}>
+              {a.status === "aguardando_sinal" && <button className="btn sm primary" onClick={() => onStatus(a, "confirmado")}>Sinal recebido</button>}
+              {passado && <button className="btn sm" onClick={() => onStatus(a, "atendido")}>Atendida</button>}
+              {passado && <button className="btn sm danger" onClick={() => onStatus(a, "no_show")}>Faltou</button>}
+              <button className="btn sm danger" onClick={() => onStatus(a, "cancelado")}>Cancelar</button>
+            </div>
+          )}
+        </>}
+        {ev.b?.origem === "minha_agenda" && <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>Para mudar ou cancelar, use o app Minha Agenda. O CRM acompanha em até 10 minutos.</p>}
+        {ev.b && ev.b.origem !== "minha_agenda" && (
+          <button className="btn sm danger" style={{ marginTop: 16 }} onClick={async () => { await supabase.from("bloqueios").delete().eq("id", ev.b!.id); onChange(); }}>
+            <Trash2 size={14} />Remover bloqueio
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 

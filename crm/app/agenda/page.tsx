@@ -7,7 +7,9 @@ import { supabase, type Agendamento, type AgStatus, type Lead, type Servico } fr
 import { AG_STATUS, brl, displayName, fmtWhen } from "@/lib/labels";
 
 type Row = Agendamento & { leads: Pick<Lead, "id" | "name" | "whatsapp_name" | "phone"> };
-type Bloqueio = { id: string; inicio: string; fim: string; motivo: string | null };
+type Bloqueio = { id: string; inicio: string; fim: string; motivo: string | null; origem: string; cliente: string | null; servico: string | null };
+// horário que a Lis marcou no app Minha Agenda (sincronizado a cada 10 min)
+type Item = { tipo: "crm"; inicio: string; r: Row } | { tipo: "app"; inicio: string; b: Bloqueio };
 type LaserDay = { id: string; data: string; inicio: string; fim: string; vagas: number; obs: string | null };
 type Opcao = { inicio: string; legivel: string };
 
@@ -33,7 +35,8 @@ function Inner() {
     q = tab === "proximos" ? q.gte("fim", now).order("inicio") : q.lt("fim", now).order("inicio", { ascending: false });
     const [a, b, l] = await Promise.all([
       q.limit(300),
-      supabase.from("bloqueios").select("*").gte("fim", now).order("inicio"),
+      tab === "proximos" ? supabase.from("bloqueios").select("*").gte("fim", now).order("inicio")
+        : supabase.from("bloqueios").select("*").eq("origem", "minha_agenda").lt("fim", now).order("inicio", { ascending: false }).limit(300),
       supabase.from("laser_days").select("*").gte("data", now.slice(0, 10)).order("data"),
     ]);
     setRows((a.data as Row[]) ?? []); setBloqueios((b.data as Bloqueio[]) ?? []); setLasers((l.data as LaserDay[]) ?? []);
@@ -41,7 +44,9 @@ function Inner() {
 
   useEffect(() => {
     load();
-    const ch = supabase.channel("agenda").on("postgres_changes", { event: "*", schema: "public", table: "agendamentos" }, load).subscribe();
+    const ch = supabase.channel("agenda")
+      .on("postgres_changes", { event: "*", schema: "public", table: "agendamentos" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "bloqueios" }, load).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
 
@@ -57,15 +62,19 @@ function Inner() {
   }
 
   const grupos = useMemo(() => {
-    const g: Record<string, Row[]> = {};
-    for (const r of rows) (g[dia(r.inicio)] ??= []).push(r);
+    const itens: Item[] = [
+      ...rows.map((r) => ({ tipo: "crm" as const, inicio: r.inicio, r })),
+      ...bloqueios.filter((b) => b.origem === "minha_agenda").map((b) => ({ tipo: "app" as const, inicio: b.inicio, b })),
+    ].sort((x, y) => (tab === "proximos" ? 1 : -1) * x.inicio.localeCompare(y.inicio));
+    const g: Record<string, Item[]> = {};
+    for (const i of itens) (g[dia(i.inicio)] ??= []).push(i);
     return Object.entries(g);
-  }, [rows]);
+  }, [rows, bloqueios, tab]);
 
   return (
     <>
       <div className="page-head">
-        <div><h1>Agenda</h1><p>Horários marcados pela Laura e pela Lis. Bloqueie aqui os horários que você ocupar no app Minha Agenda.</p></div>
+        <div><h1>Agenda</h1><p>Horários marcados pela Laura, pelo CRM e pelo app Minha Agenda (atualiza a cada 10 minutos).</p></div>
         <div className="toolbar">
           <div className="seg">
             <button className={tab === "proximos" ? "on" : ""} onClick={() => setTab("proximos")}>Próximos</button>
@@ -91,7 +100,15 @@ function Inner() {
               <div style={{ padding: "10px 18px", background: "var(--panel-2)", fontWeight: 600, textTransform: "capitalize", borderBottom: "1px solid var(--border)" }}>{d}</div>
               <table className="stack">
                 <tbody>
-                  {items.map((a) => (
+                  {items.map((it) => it.tipo === "app" ? (
+                    <tr key={it.b.id}>
+                      <td data-label="Hora" style={{ width: 110 }}><b>{hora(it.b.inicio)}–{hora(it.b.fim)}</b></td>
+                      <td data-label="Cliente"><b>{it.b.cliente ?? (it.b.motivo?.endsWith("bloqueio") ? "Horário bloqueado" : "Cliente")}</b><div className="muted" style={{ fontSize: 12 }}>pelo Minha Agenda</div></td>
+                      <td data-label="Serviço">{it.b.servico ?? ""}</td>
+                      <td data-label="Status"><span className="badge">Minha Agenda</span></td>
+                      <td className="actions" />
+                    </tr>
+                  ) : ((a) => (
                     <tr key={a.id} style={a.status === "cancelado" ? { opacity: .5 } : undefined}>
                       <td data-label="Hora" style={{ width: 110 }}><b>{hora(a.inicio)}–{hora(a.fim)}</b></td>
                       <td data-label="Cliente"><Link href={`/leads/${a.lead_id}`}><b>{displayName(a.leads)}</b></Link><div className="muted" style={{ fontSize: 12 }}>{a.origem === "ia" ? "pela Laura" : "pela equipe"}</div></td>
@@ -106,7 +123,7 @@ function Inner() {
                         </>}
                       </td>
                     </tr>
-                  ))}
+                  ))(it.r))}
                 </tbody>
               </table>
             </div>
@@ -114,7 +131,7 @@ function Inner() {
         </div>
 
         <div className="grid" style={{ alignContent: "start" }}>
-          <Bloqueios items={bloqueios} onChange={load} />
+          <Bloqueios items={tab === "proximos" ? bloqueios.filter((b) => b.origem !== "minha_agenda") : []} onChange={load} />
           <LaserDays items={lasers} onChange={load} />
         </div>
       </div>

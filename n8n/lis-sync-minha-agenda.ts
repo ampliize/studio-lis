@@ -23,7 +23,7 @@ const temToken = ifElse({ version: 2.2, config: { name: 'Precisa entrar?', param
 const entrar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
   config: { name: 'Entrar no Minha Agenda', credentials: login,
     parameters: { method: 'POST', url: API + '/oauth/token', authentication: 'genericCredentialType', genericAuthType: 'httpCustomAuth',
-      sendHeaders: true, headerParameters: { parameters: [{ name: 'Accept', value: 'application/json' }] },
+      sendHeaders: true, headerParameters: { parameters: [{ name: 'Accept', value: 'application/json' }, { name: 'APP_IS_WEB', value: 'true' }] },
       sendQuery: true, queryParameters: { parameters: [{ name: 'isWeb', value: 'true' }] }, // o portal manda isWeb na URL
       sendBody: true, contentType: 'form-urlencoded',
       bodyParameters: { parameters: [{ name: 'grant_type', value: 'password' }] },

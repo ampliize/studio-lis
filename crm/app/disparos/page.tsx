@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Check, FileSpreadsheet, ImagePlus, OctagonX, Pause, Play, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, FileSpreadsheet, ImagePlus, OctagonX, Pause, Pencil, Play, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
 import Shell from "@/components/Shell";
 import { supabase } from "@/lib/supabase";
 
@@ -67,6 +67,7 @@ function parseCsv(txt: string): string[][] {
 function Inner() {
   const [lista, setLista] = useState<Campanha[]>([]);
   const [nova, setNova] = useState(false);
+  const [editar, setEditar] = useState<Campanha | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
   const [ativos, setAtivos] = useState(true);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,7 +96,8 @@ function Inner() {
     setAtivos(novo);
   }
 
-  if (nova) return <NovaCampanha onClose={() => setNova(false)} onSaved={() => { setNova(false); load(); }} />;
+  const fechar = () => { setNova(false); setEditar(null); };
+  if (nova || editar) return <NovaCampanha editar={editar} onClose={fechar} onSaved={() => { fechar(); load(); }} />;
 
   return (
     <>
@@ -118,7 +120,7 @@ function Inner() {
         </div>
       ) : (
         <div className="grid" style={{ gap: 12 }}>
-          {lista.map((c) => <CardCampanha key={c.id} c={c} aberta={aberta === c.id} onToggle={() => setAberta((a) => (a === c.id ? null : c.id))} onChange={load} />)}
+          {lista.map((c) => <CardCampanha key={c.id} c={c} aberta={aberta === c.id} onToggle={() => setAberta((a) => (a === c.id ? null : c.id))} onChange={load} onEdit={() => setEditar(c)} />)}
         </div>
       )}
       <Protecoes />
@@ -143,7 +145,7 @@ function Protecoes() {
   );
 }
 
-function CardCampanha({ c, aberta, onToggle, onChange }: { c: Campanha; aberta: boolean; onToggle: () => void; onChange: () => void }) {
+function CardCampanha({ c, aberta, onToggle, onChange, onEdit }: { c: Campanha; aberta: boolean; onToggle: () => void; onChange: () => void; onEdit: () => void }) {
   const feitos = c.enviados + c.ignorados + c.erros;
   const pct = c.total ? Math.round((feitos / c.total) * 100) : 0;
   const ativa = c.status === "agendada" || c.status === "enviando";
@@ -172,6 +174,7 @@ function CardCampanha({ c, aberta, onToggle, onChange }: { c: Campanha; aberta: 
           </p>
         </div>
         <div className="toolbar">
+          {c.status !== "concluida" && c.status !== "cancelada" && <button className="btn sm" onClick={onEdit}><Pencil size={14} />Editar</button>}
           {c.status === "rascunho" && <button className="btn sm primary" onClick={() => set({ status: "agendada" }, `Agendar o disparo para ${c.total} contatos?`)}><Play size={14} />Agendar</button>}
           {ativa && <button className="btn sm" onClick={() => set({ status: "pausada", pausa_motivo: "Pausada pela equipe." })}><Pause size={14} />Pausar</button>}
           {c.status === "pausada" && <button className="btn sm primary" onClick={() => set({ status: "agendada", pausa_motivo: null, erros_seguidos: 0, proximo_envio_em: null })}><Play size={14} />Retomar</button>}
@@ -252,8 +255,12 @@ function Bolha({ texto, midia }: { texto: string; midia: string | null }) {
   );
 }
 
-function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const [nome, setNome] = useState("");
+// datetime-local em horário da Bahia (UTC-3, sem horário de verão)
+const wallBahia = (ms: number) => new Date(ms - 3 * 3600e3).toISOString().slice(0, 16);
+
+function NovaCampanha({ editar, onClose, onSaved }: { editar: Campanha | null; onClose: () => void; onSaved: () => void }) {
+  const ed = editar;
+  const [nome, setNome] = useState(ed?.nome ?? "");
   const [arquivo, setArquivo] = useState("");
   const [linhas, setLinhas] = useState<string[][]>([]);
   const [colFone, setColFone] = useState(0);
@@ -261,15 +268,17 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   const [temCab, setTemCab] = useState(false);
   const [colar, setColar] = useState("");
   const [checagem, setChecagem] = useState<{ nao_perturbe: string[]; conversando: string[]; agendadas: string[] } | null>(null);
-  const [msg, setMsg] = useState("{Oi|Olá|Oie} {nome}, tudo bem? 💕\n\n");
-  const [comSair, setComSair] = useState(true);
-  const [midia, setMidia] = useState<{ url: string; tipo: "image" | "video" } | null>(null);
+  const [msg, setMsg] = useState(ed ? (ed.mensagem.endsWith(SAIR) ? ed.mensagem.slice(0, -SAIR.length) : ed.mensagem) : "{Oi|Olá|Oie} {nome}, tudo bem? 💕\n\n");
+  const [comSair, setComSair] = useState(ed ? ed.mensagem.endsWith(SAIR) : true);
+  const [midia, setMidia] = useState<{ url: string; tipo: "image" | "video" } | null>(ed?.midia_url ? { url: ed.midia_url, tipo: ed.midia_tipo === "video" ? "video" : "image" } : null);
   const [subindo, setSubindo] = useState(false);
-  const [preset, setPreset] = useState<keyof typeof PRESETS | "personalizado">("seguro");
-  const [ritmo, setRitmo] = useState<Ritmo>({ ...PRESETS.seguro });
-  const [inicio, setInicio] = useState(() => { const d = new Date(Date.now() - 3 * 3600e3 + 10 * 60e3); return d.toISOString().slice(0, 16); });
-  const [janela, setJanela] = useState({ ini: "09:00", fim: "19:00" });
-  const [dias, setDias] = useState([1, 2, 3, 4, 5, 6]);
+  const ritmo0: Ritmo = ed ? { delay_min_seg: ed.delay_min_seg, delay_max_seg: ed.delay_max_seg, lote: ed.lote, pausa_lote_min: ed.pausa_lote_min, limite_dia: ed.limite_dia } : { ...PRESETS.seguro };
+  const [preset, setPreset] = useState<keyof typeof PRESETS | "personalizado">(() =>
+    (Object.keys(PRESETS) as (keyof typeof PRESETS)[]).find((k) => (Object.keys(ritmo0) as (keyof Ritmo)[]).every((f) => PRESETS[k][f] === ritmo0[f])) ?? "personalizado");
+  const [ritmo, setRitmo] = useState<Ritmo>(ritmo0);
+  const [inicio, setInicio] = useState(() => wallBahia(ed ? new Date(ed.inicio_em).getTime() : Date.now() + 10 * 60e3));
+  const [janela, setJanela] = useState({ ini: ed ? hm(ed.janela_inicio) : "09:00", fim: ed ? hm(ed.janela_fim) : "19:00" });
+  const [dias, setDias] = useState(ed?.dias_semana ?? [1, 2, 3, 4, 5, 6]);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [semente, setSemente] = useState(0);
@@ -319,7 +328,8 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     return () => { vivo = false; };
   }, [contatos.ok]);
   const pulados = new Set([...(checagem?.nao_perturbe ?? []), ...(checagem?.conversando ?? []), ...(checagem?.agendadas ?? [])]);
-  const enviaveis = contatos.ok.filter((c) => !pulados.has(c.telefone)).length;
+  // editando sem lista nova: vale a fila que já existe
+  const enviaveis = !contatos.ok.length && ed ? ed.pendentes : contatos.ok.filter((c) => !pulados.has(c.telefone)).length;
 
   async function subir(f: File | undefined) {
     if (!f) return;
@@ -355,25 +365,37 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     return { porDia, dias: Math.ceil(enviaveis / porDia), horas: (porDia * porMsg) / 3600 };
   }, [ritmo, janela, enviaveis]);
 
-  const faltando = !nome.trim() ? "Dê um nome para a campanha." : !contatos.ok.length ? "Suba a lista de contatos." : msg.trim().length < 10 ? "Escreva a mensagem." : !dias.length ? "Escolha ao menos um dia." : janela.fim <= janela.ini ? "O horário final precisa ser depois do inicial." : ritmo.delay_max_seg < ritmo.delay_min_seg ? "O intervalo máximo precisa ser maior que o mínimo." : "";
+  const faltando = !nome.trim() ? "Dê um nome para a campanha." : !contatos.ok.length && !ed ? "Suba a lista de contatos." : msg.trim().length < 10 ? "Escreva a mensagem." : !dias.length ? "Escolha ao menos um dia." : janela.fim <= janela.ini ? "O horário final precisa ser depois do inicial." : ritmo.delay_max_seg < ritmo.delay_min_seg ? "O intervalo máximo precisa ser maior que o mínimo." : "";
 
   async function salvar(agendar: boolean) {
     if (faltando) { setErro(faltando); return; }
     if (agendar && !confirm(`Agendar o disparo para ${enviaveis} contatos, até ${ritmo.limite_dia} por dia?`)) return;
+    if (ed && contatos.ok.length && !confirm("A lista nova substitui quem ainda está na fila. Quem já recebeu não recebe de novo. Continuar?")) return;
     setSalvando(true); setErro("");
     const { data: sess } = await supabase.auth.getSession();
-    const { data: c, error } = await supabase.from("campanhas").insert({
+    const dados = {
       nome: nome.trim(), mensagem: final, midia_url: midia?.url ?? null, midia_tipo: midia?.tipo ?? null,
-      status: agendar ? "agendada" : "rascunho", inicio_em: new Date(inicio + ":00-03:00").toISOString(),
+      status: agendar ? "agendada" : ed?.status ?? "rascunho", inicio_em: new Date(inicio + ":00-03:00").toISOString(),
       janela_inicio: janela.ini, janela_fim: janela.fim, dias_semana: [...dias].sort(),
       delay_min_seg: ritmo.delay_min_seg, delay_max_seg: ritmo.delay_max_seg, lote: ritmo.lote, pausa_lote_min: ritmo.pausa_lote_min, limite_dia: ritmo.limite_dia,
-      criado_por: sess.session?.user.email ?? null,
-    }).select("id").single();
+    };
+    const { data: c, error } = ed
+      ? await supabase.from("campanhas").update(dados).eq("id", ed.id).select("id").single()
+      : await supabase.from("campanhas").insert({ ...dados, criado_por: sess.session?.user.email ?? null }).select("id").single();
     if (error || !c) { setErro(error?.message ?? "Erro ao salvar."); setSalvando(false); return; }
+    if (ed && contatos.ok.length) {
+      const d = await supabase.from("campanha_envios").delete().eq("campanha_id", c.id).eq("status", "pendente");
+      if (d.error) { setErro("Erro ao trocar a lista: " + d.error.message); setSalvando(false); return; }
+    }
+    const base = ed ? ed.total : 0;
     for (let i = 0; i < contatos.ok.length; i += 500) {
-      const parte = contatos.ok.slice(i, i + 500).map((x, j) => ({ campanha_id: c.id, telefone: x.telefone, nome: x.nome || null, ordem: i + j + 1 }));
-      const r = await supabase.from("campanha_envios").insert(parte);
-      if (r.error) { await supabase.from("campanhas").delete().eq("id", c.id); setErro("Erro ao salvar a lista: " + r.error.message); setSalvando(false); return; }
+      const parte = contatos.ok.slice(i, i + 500).map((x, j) => ({ campanha_id: c.id, telefone: x.telefone, nome: x.nome || null, ordem: base + i + j + 1 }));
+      // editando: quem já está na campanha (já recebeu) fica de fora
+      const r = await supabase.from("campanha_envios").upsert(parte, { onConflict: "campanha_id,telefone", ignoreDuplicates: true });
+      if (r.error) {
+        if (!ed) await supabase.from("campanhas").delete().eq("id", c.id);
+        setErro("Erro ao salvar a lista: " + r.error.message); setSalvando(false); return;
+      }
     }
     onSaved();
   }
@@ -386,7 +408,7 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       <div className="page-head">
         <div>
           <button className="btn ghost sm" onClick={onClose} style={{ marginBottom: 6 }}><ArrowLeft size={14} />Disparos</button>
-          <h1>Nova campanha</h1>
+          <h1>{ed ? "Editar campanha" : "Nova campanha"}</h1>
         </div>
       </div>
 
@@ -397,7 +419,7 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
             <input placeholder="Nome da campanha (ex.: Clientes frias – dezembro)" value={nome} onChange={(e) => setNome(e.target.value)} style={{ width: "100%", marginTop: 12 }} />
             <label className="dp-drop">
               <FileSpreadsheet size={22} />
-              <span><b>{arquivo || "Escolher planilha"}</b><small>.xlsx ou .csv com uma coluna de WhatsApp (e, se tiver, o nome)</small></span>
+              <span><b>{arquivo || (ed ? `Trocar a lista (${ed.pendentes} na fila hoje)` : "Escolher planilha")}</b><small>.xlsx ou .csv com uma coluna de WhatsApp (e, se tiver, o nome)</small></span>
               <input type="file" accept=".xlsx,.csv,.txt" hidden onChange={(e) => { lerArquivo(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
             <details className="dp-colar">
@@ -496,8 +518,8 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
             </ul>
             {erro && <p style={{ color: "var(--danger)", fontSize: 13 }}>{erro}</p>}
             <div className="grid" style={{ gap: 8, marginTop: 12 }}>
-              <button className="btn primary" disabled={salvando} onClick={() => salvar(true)}><Send size={15} />{salvando ? "Salvando…" : "Agendar disparo"}</button>
-              <button className="btn" disabled={salvando} onClick={() => salvar(false)}>Salvar como rascunho</button>
+              {(!ed || ed.status === "rascunho") && <button className="btn primary" disabled={salvando} onClick={() => salvar(true)}><Send size={15} />{salvando ? "Salvando…" : ed ? "Salvar e agendar" : "Agendar disparo"}</button>}
+              <button className={`btn ${ed && ed.status !== "rascunho" ? "primary" : ""}`} disabled={salvando} onClick={() => salvar(false)}>{ed ? "Salvar alterações" : "Salvar como rascunho"}</button>
             </div>
             {faltando && <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>{faltando}</p>}
             <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Dica: faça antes uma campanha só com o seu número para ver como chega.</p>

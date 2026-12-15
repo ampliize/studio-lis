@@ -134,7 +134,7 @@ function Protecoes() {
         <li><b>Uma mensagem por vez</b>, com intervalo sorteado (ex.: 1 a 3 min) e “digitando…” antes de cada envio.</li>
         <li><b>Pausa a cada lote</b> e <b>limite por dia</b> somando todas as campanhas.</li>
         <li><b>Só no horário escolhido</b> (padrão 9h–19h, seg a sáb).</li>
-        <li><b>Texto diferente para cada cliente</b>: use {"{nome}"} e variações como {"{Oi|Olá|Oie}"}.</li>
+        <li><b>Texto diferente para cada cliente</b>: a IA reescreve a mensagem para cada uma, mantendo o conteúdo.</li>
         <li><b>Pula automaticamente</b> número sem WhatsApp, quem pediu para sair, quem está conversando agora, quem tem horário marcado e quem recebeu disparo nos últimos 7 dias.</li>
         <li><b>Para sozinho</b> se der 5 erros seguidos (ex.: WhatsApp desconectado).</li>
         <li>Quem responder <b>SAIR</b> nunca mais recebe disparo.</li>
@@ -438,7 +438,7 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
             </div>
             <textarea ref={txt} rows={7} value={msg} onChange={(e) => setMsg(e.target.value)} style={{ width: "100%", resize: "vertical" }} />
             <p className="muted" style={{ fontSize: 12, margin: "6px 0 0" }}>
-              {"{nome}"} vira o primeiro nome. Texto entre chaves separado por | é sorteado para cada cliente, assim nenhuma mensagem sai igual. Termine com uma pergunta para ela responder.
+              Escreva uma vez: na hora do envio a IA reescreve para cada cliente com outras palavras (mesmo conteúdo, preços e datas), assim nenhuma mensagem sai igual. {"{nome}"} vira o primeiro nome. Termine com uma pergunta para ela responder.
             </p>
             <label className="row" style={{ gap: 6, fontSize: 13, marginTop: 10 }}><input type="checkbox" checked={comSair} onChange={(e) => setComSair(e.target.checked)} />Incluir “responda SAIR para não receber” (recomendado)</label>
             <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
@@ -481,7 +481,7 @@ function NovaCampanha({ onClose, onSaved }: { onClose: () => void; onSaved: () =
 
         <aside className="dp-side">
           <div className="card">
-            <h3>Como ela vai receber <button className="btn ghost sm" onClick={() => setSemente((s) => s + 1)}>Sortear de novo</button></h3>
+            <h3>Exemplo (a IA varia o texto de cada uma) <button className="btn ghost sm" onClick={() => setSemente((s) => s + 1)}>Sortear de novo</button></h3>
             <div className="dp-preview">
               {exemplos.map((e, i) => <Bolha key={i} texto={e} midia={midia?.url ?? null} />)}
             </div>

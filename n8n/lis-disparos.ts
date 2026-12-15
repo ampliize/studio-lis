@@ -1,4 +1,4 @@
-import { workflow, node, trigger, ifElse, expr, newCredential } from '@n8n/workflow-sdk';
+import { workflow, node, trigger, ifElse, languageModel, expr, newCredential } from '@n8n/workflow-sdk';
 
 // Disparos do CRM: a cada minuto pega UM envio da fila (o banco decide se é hora: janela, dias,
 // intervalo aleatório, pausa por lote, limite do dia), confere se o número tem WhatsApp, envia com
@@ -46,6 +46,20 @@ const pular = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
       sendHeaders: true, headerParameters: KEY, sendBody: true, specifyBody: 'json',
       jsonBody: expr('{{ JSON.stringify({ p_envio_id: $json.envio_id, p_ok: false, p_sem_whatsapp: true }) }}'), options: { timeout: 20000 } } } });
 
+// cada cliente recebe um texto escrito de outro jeito (mesmo conteúdo), para o WhatsApp não ver mensagens iguais em massa
+const modelo = languageModel({ type: '@n8n/n8n-nodes-langchain.lmChatOpenAi', version: 1.3,
+  config: { name: 'OpenAI', credentials: { openAiApi: newCredential('LIS OpenAI') },
+    parameters: { model: { __rl: true, mode: 'list', value: 'gpt-5.4-mini' }, options: { reasoningEffort: 'low', timeout: 60000, maxRetries: 2 } } } });
+const reescrever = node({ type: '@n8n/n8n-nodes-langchain.agent', version: 3.1,
+  config: { name: 'Reescrever mensagem', onError: 'continueRegularOutput',
+    parameters: { promptType: 'define',
+      text: expr("{{ $('Próximo da fila').first().json.mensagem }}"),
+      options: { systemMessage: "Você reescreve mensagens de WhatsApp do Studio Lis Cazais (Salvador) para clientes antigas. A mesma mensagem vai para muitas clientes, então cada versão precisa sair escrita de um jeito diferente: troque a saudação, a ordem das frases, as palavras e os emojis. Mantenha exatamente o mesmo conteúdo: o nome da cliente, serviços, preços, datas, horários, links e qualquer oferta, sem inventar nem tirar nada. Mantenha o tom carinhoso e natural de conversa, o mesmo tamanho aproximado e as quebras de linha. Se houver uma frase final dizendo para responder SAIR, copie essa frase sem mudar nada. Responda SOMENTE com o texto da mensagem.", maxIterations: 1 } },
+    subnodes: { model: modelo } } });
+
+const ajustar = node({ type: 'n8n-nodes-base.code', version: 2,
+  config: { name: 'Ajustar texto', parameters: { mode: 'runOnceForAllItems', jsCode: "const prep = $('Preparar envio').first().json;\nconst original = String($('Próximo da fila').first().json.mensagem || '');\nlet texto = String($input.first().json.output || '').trim();\nif (texto) {\n// a linha do SAIR nunca pode sumir\nconst partes = original.split('\\n\\n');\nconst sair = partes[partes.length - 1];\nif (/SAIR/.test(sair) && !/SAIR/.test(texto)) texto = texto + '\\n\\n' + sair;\n}\n// IA falhou ou fugiu do tamanho: manda o texto original\nif (texto.length < original.length * 0.5 || texto.length > original.length * 1.8) texto = original;\nconst body = Object.assign({}, prep.body);\nif ('caption' in body) body.caption = texto; else body.text = texto;\nreturn [{ json: { envio_id: prep.envio_id, url: prep.url, body, texto } }];" } } });
+
 const enviar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
   config: { name: 'Enviar no WhatsApp', credentials: evo,
     parameters: { method: 'POST', url: expr('{{ $json.url }}'), authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
@@ -53,7 +67,7 @@ const enviar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
       options: { timeout: 60000, response: { response: { fullResponse: true, neverError: true } } } } } });
 
 const ler = node({ type: 'n8n-nodes-base.code', version: 2,
-  config: { name: 'Ler resposta', parameters: { mode: 'runOnceForAllItems', jsCode: "const r = $input.first().json;\nconst id = r.body && r.body.key && r.body.key.id;\nconst ok = r.statusCode >= 200 && r.statusCode < 300 && !!id;\nconst msg = r.body && (r.body.response && r.body.response.message || r.body.message || r.body.error);\nreturn [{ json: { p_envio_id: $('Preparar envio').first().json.envio_id, p_ok: ok, p_wa_message_id: id || null,\n  p_erro: ok ? null : ('HTTP ' + r.statusCode + ': ' + (typeof msg === 'string' ? msg : JSON.stringify(msg || r.body || '')).slice(0, 250)) } }];" } } });
+  config: { name: 'Ler resposta', parameters: { mode: 'runOnceForAllItems', jsCode: "const r = $input.first().json;\nconst id = r.body && r.body.key && r.body.key.id;\nconst ok = r.statusCode >= 200 && r.statusCode < 300 && !!id;\nconst msg = r.body && (r.body.response && r.body.response.message || r.body.message || r.body.error);\nreturn [{ json: { p_envio_id: $('Preparar envio').first().json.envio_id, p_ok: ok, p_wa_message_id: id || null,\n  p_mensagem: $('Ajustar texto').first().json.texto,\n  p_erro: ok ? null : ('HTTP ' + r.statusCode + ': ' + (typeof msg === 'string' ? msg : JSON.stringify(msg || r.body || '')).slice(0, 250)) } }];" } } });
 
 const gravar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
   config: { name: 'Gravar resultado', credentials: supa,
@@ -63,4 +77,4 @@ const gravar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
 export default workflow('lis-disparos', 'LIS · Disparos')
   .add(cada).to(proximo).to(temEnvio.onTrue(cfg.to(conferir).to(preparar).to(semZap
     .onTrue(pular)
-    .onFalse(enviar.to(ler).to(gravar)))));
+    .onFalse(reescrever.to(ajustar).to(enviar).to(ler).to(gravar)))));

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { CalendarDays, Columns3, LayoutDashboard, LifeBuoy, LogOut, Menu, MessagesSquare, Settings, Sparkles, Users, X } from "lucide-react";
+import { CalendarDays, Columns3, LayoutDashboard, LifeBuoy, LogOut, Menu, MessagesSquare, Send, Settings, Sparkles, Users, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Avatar } from "./ui";
 
@@ -19,6 +19,7 @@ const GROUPS = [
       { href: "/agenda", label: "Agenda", icon: CalendarDays },
       { href: "/pipeline", label: "Funil", icon: Columns3 },
       { href: "/leads", label: "Clientes", icon: Users },
+      { href: "/disparos", label: "Disparos", icon: Send },
     ],
   },
   {

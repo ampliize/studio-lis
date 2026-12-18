@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Instalar o app Studio Lis</title>
+<meta name="viewport" content="width=1080, height=1920">
+<link rel="stylesheet" href="./fonts/fonts.css">
+<style>
+/* ACCENT = dourado: o que a Lis deve tocar / o ícone do Studio */
+:root {
+  --plum: #3A1C2A; --plum-2: #4A2737; --gold: #C9A46E; --cream: #F3E6D3; --cream-2: #CDB9A6;
+  --ios-blue: #007AFF; --and-blue: #0B57D0;
+  --ui: -apple-system, "Jost", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+#main { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; color: var(--cream); font-family: "Jost", sans-serif; font-weight: 500;
+  background: radial-gradient(900px 1100px at 50% 62%, #5A2E42 0%, #3A1C2A 55%, #2A1320 100%); }
+#glow { position: absolute; left: 140px; top: 820px; width: 800px; height: 800px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,164,110,.20), rgba(201,164,110,0) 65%); }
+.scene { position: absolute; inset: 0; }
+.cam { position: absolute; inset: 0; }
+
+/* legendas */
+.cap { position: absolute; left: 60px; width: 960px; top: 200px; text-align: center; font-size: 58px; line-height: 76px; color: var(--cream); font-weight: 500; }
+.cap b { color: var(--gold); font-weight: 500; }
+.cap small { display: block; font-size: 38px; line-height: 52px; color: var(--cream-2); font-weight: 400; margin-top: 10px; }
+#topshade { position: absolute; left: 0; top: 0; width: 1080px; height: 560px; background: linear-gradient(180deg, rgba(42,19,32,.96) 0%, rgba(42,19,32,.85) 62%, rgba(42,19,32,0) 100%); pointer-events: none; }
+.title { position: absolute; left: 0; width: 1080px; text-align: center; white-space: pre; }
+
+/* ícone do app (o arco) */
+.lc { position: absolute; background: var(--plum); display: grid; place-items: center; overflow: hidden; }
+.lc i { display: grid; place-items: center; width: 43%; height: 53%; border: solid var(--gold); border-width: max(2px, .012em); border-radius: 999px 999px 9% 9% / 999px 999px 7% 7%; }
+.lc i span { font-family: "Italiana"; color: #E9D3B0; font-style: normal; font-size: .24em; margin-top: .06em; letter-spacing: .02em; }
+
+/* aparelho */
+.dev { position: absolute; left: 233px; top: 560px; width: 614px; height: 1296px; border-radius: 92px; background: #0d0b0c; padding: 15px;
+  box-shadow: 0 0 0 3px #2b2326, 0 60px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06) inset; }
+.scr { position: relative; width: 584px; height: 1266px; border-radius: 78px; overflow: hidden; background: #fff; font-family: var(--ui); color: #111; }
+.dev.android { border-radius: 70px; }
+.dev.android .scr { border-radius: 56px; }
+.island { position: absolute; left: 207px; top: 18px; width: 170px; height: 50px; border-radius: 30px; background: #000; z-index: 20; }
+.punch { position: absolute; left: 278px; top: 20px; width: 28px; height: 28px; border-radius: 50%; background: #000; z-index: 20; }
+.status { position: absolute; left: 0; top: 0; width: 584px; height: 81px; font: 600 26px/81px var(--ui); padding: 0 48px; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+.status .r { display: flex; gap: 8px; align-items: center; }
+.bat { width: 40px; height: 19px; border: 2px solid currentColor; border-radius: 6px; padding: 2px; opacity: .9 } .bat i { display: block; height: 100%; width: 80%; background: currentColor; border-radius: 2px; }
+.page { position: absolute; left: 0; width: 584px; height: 1140px; background: url(assets/login.png) top center / 584px auto no-repeat; }
+
+/* Safari */
+.sbar { position: absolute; left: 0; bottom: 0; width: 584px; height: 160px; background: rgba(246,246,248,.97); border-top: 1px solid #ddd; z-index: 6; }
+.pill { position: absolute; left: 22px; top: 12px; width: 540px; height: 62px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); font: 400 25px/62px var(--ui); color: #111; text-align: center; white-space: pre; }
+.tools { position: absolute; left: 0; top: 86px; width: 584px; height: 50px; }
+.tools > div { position: absolute; top: 0; width: 70px; height: 50px; margin-left: -35px; display: grid; place-items: center; border-radius: 12px; }
+.homebar { position: absolute; left: 192px; bottom: 9px; width: 200px; height: 7px; border-radius: 4px; background: #111; z-index: 9; }
+
+/* folha de compartilhar */
+.sheet { position: absolute; left: 0; top: 330px; width: 584px; height: 936px; background: #F2F2F7; border-radius: 28px 28px 0 0; z-index: 8; box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+.row { position: absolute; left: 24px; width: 536px; height: 80px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font: 400 25px var(--ui); color: #111; border-bottom: 1px solid #e5e5ea; }
+.row svg { width: 34px; height: 34px; }
+.apps .a { position: absolute; top: 160px; width: 100px; text-align: center; font: 400 19px var(--ui); color: #333; }
+.apps .a i { display: block; width: 92px; height: 92px; margin: 0 auto 10px; border-radius: 50%; }
+
+/* tela "Adicionar à Tela de Início" */
+.addsc { position: absolute; left: 0; top: 60px; width: 584px; height: 1206px; background: #F2F2F7; border-radius: 28px 28px 0 0; z-index: 10; box-shadow: 0 -10px 40px rgba(0,0,0,.2); }
+.nav { position: absolute; left: 0; top: 22px; width: 584px; height: 60px; font: 400 25px/60px var(--ui); }
+
+/* tela de início */
+.home { position: absolute; inset: 0; z-index: 12; }
+.ic { position: absolute; width: 96px; text-align: center; font: 400 19px var(--ui); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.ic i { display: block; width: 92px; height: 92px; margin: 0 auto 8px; border-radius: 22px; }
+.android .ic i { border-radius: 50%; }
+.ic .lc i { display: grid; width: 43%; height: 53%; margin: 0; border-radius: 999px 999px 9% 9% / 999px 999px 7% 7%; }
+.dock { position: absolute; left: 22px; top: 1090px; width: 540px; height: 128px; border-radius: 40px; background: rgba(255,255,255,.22); }
+
+/* Chrome */
+.cbar { position: absolute; left: 0; top: 60px; width: 584px; height: 90px; background: #fff; z-index: 6; border-bottom: 1px solid #e8e8e8; }
+.cpill { position: absolute; left: 86px; top: 13px; width: 372px; height: 64px; border-radius: 32px; background: #EEF1F4; font: 400 23px/64px var(--ui); color: #1f1f1f; padding-left: 26px; white-space: pre; overflow: hidden; }
+.menu { position: absolute; left: 152px; top: 70px; width: 420px; height: 830px; background: #fff; border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.28); z-index: 9; }
+.mi { position: absolute; left: 0; width: 420px; height: 72px; font: 400 24px/72px var(--ui); color: #1f1f1f; padding-left: 82px; }
+.mi svg { position: absolute; left: 28px; top: 21px; width: 30px; height: 30px; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.42); z-index: 10; }
+.dlg { position: absolute; left: 46px; top: 460px; width: 492px; height: 350px; border-radius: 30px; background: #F4F1F6; z-index: 11; font-family: var(--ui); }
+
+/* toque */
+.touch { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; }
+.touch .d { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%; background: rgba(201,164,110,.45); border: 4px solid rgba(255,248,236,.95); box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+
+/* app aberto */
+.appopen { position: absolute; inset: 0; z-index: 20; background: #F6EEEA; }
+.appopen .st { position: absolute; left: 0; top: 0; width: 584px; height: 60px; background: #3A1C2A; color: #F3E6D3; font: 600 24px/60px var(--ui); padding-left: 40px; }
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="glow"></div>
+
+  <!-- ABERTURA -->
+  <section id="s1" class="scene">
+    <div id="heroIcon" class="lc" style="left:370px;top:640px;width:340px;height:340px;border-radius:78px;font-size:340px;box-shadow:0 40px 90px rgba(0,0,0,.45),0 0 0 2px rgba(201,164,110,.35)"><i><span>LC</span></i></div>
+    <div id="h1" class="title" style="top:1110px;font-size:66px;line-height:84px;color:var(--cream)">O Studio no seu celular,</div>
+    <div id="h2" class="title" style="top:1194px;font-size:66px;line-height:84px;color:var(--gold)">como um app.</div>
+  </section>
+
+  <!-- TÍTULO iPHONE -->
+  <section id="s2" class="scene" style="visibility:hidden">
+    <div id="t1" class="title" style="top:760px;font:400 150px/170px Italiana;color:var(--cream)">No iPhone</div>
+    <div id="t1b" class="title" style="top:960px;font-size:54px;color:var(--gold)">use o Safari</div>
+  </section>
+
+  <!-- iPHONE -->
+  <section id="s3" class="scene" style="visibility:hidden">
+    <div id="camI" class="cam">
+      <div id="devI" class="dev"><div class="scr" id="scrI">
+        <div class="island"></div>
+        <div class="status"><span>9:41</span><span class="r"><svg width="34" height="22" viewBox="0 0 34 22"><rect x="0" y="14" width="6" height="8" rx="1.5" fill="#111"/><rect x="9" y="10" width="6" height="12" rx="1.5" fill="#111"/><rect x="18" y="5" width="6" height="17" rx="1.5" fill="#111"/><rect x="27" y="0" width="6" height="22" rx="1.5" fill="#111"/></svg><span class="bat"><i></i></span></span></div>
+        <div id="pageI" class="page" style="top:81px"></div>
+        <div class="sbar">
+          <div class="pill"><span id="urlI">crm-studio-lis.vercel.app</span></div>
+          <div class="tools">
+            <div style="left:62px"><svg width="22" height="36" viewBox="0 0 22 36"><path d="M18 3 4 18l14 15" fill="none" stroke="#007AFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="left:177px"><svg width="22" height="36" viewBox="0 0 22 36"><path d="M4 3l14 15L4 33" fill="none" stroke="#b9b9bf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div id="shareI" style="left:292px"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 3v24M8 11l9-9 9 9" fill="none" stroke="#007AFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 18H5v23h24V18h-6" fill="none" stroke="#007AFF" stroke-width="3.4" stroke-linejoin="round"/></svg></div>
+            <div style="left:407px"><svg width="40" height="34" viewBox="0 0 40 34"><path d="M20 6C14 2 7 2 2 4v26c5-2 12-2 18 2 6-4 13-4 18-2V4c-5-2-12-2-18 2zm0 0v26" fill="none" stroke="#007AFF" stroke-width="3.2" stroke-linejoin="round"/></svg></div>
+            <div style="left:522px"><svg width="38" height="38" viewBox="0 0 38 38"><rect x="10" y="2" width="26" height="26" rx="5" fill="none" stroke="#007AFF" stroke-width="3.2"/><rect x="2" y="10" width="26" height="26" rx="5" fill="#f6f6f8" stroke="#007AFF" stroke-width="3.2"/></svg></div>
+          </div>
+        </div>
+
+        <div id="sheetI" class="sheet" style="visibility:hidden">
+          <div class="lc" style="left:32px;top:30px;width:74px;height:74px;border-radius:17px;font-size:74px"><i><span>LC</span></i></div>
+          <div style="position:absolute;left:124px;top:34px;font:600 26px var(--ui)">Studio Lis Cazais</div>
+          <div style="position:absolute;left:124px;top:70px;font:400 21px var(--ui);color:#8a8a8e">crm-studio-lis.vercel.app</div>
+          <div style="position:absolute;right:28px;top:40px;width:44px;height:44px;border-radius:50%;background:#e3e3e8;display:grid;place-items:center;font:600 22px var(--ui);color:#6b6b70">✕</div>
+          <div class="apps">
+            <div class="a" style="left:36px"><i style="background:linear-gradient(#5ac8fa,#007aff)"></i>AirDrop</div>
+            <div class="a" style="left:168px"><i style="background:linear-gradient(#67e27b,#28c840)"></i>Mensagens</div>
+            <div class="a" style="left:300px"><i style="background:linear-gradient(#64b8ff,#1a82fb)"></i>Mail</div>
+            <div class="a" style="left:432px"><i style="background:linear-gradient(#ffe066,#ffcc00)"></i>Notas</div>
+          </div>
+          <div class="row" style="top:320px;border-radius:16px 16px 0 0">Copiar<svg viewBox="0 0 34 34"><rect x="9" y="3" width="20" height="24" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><rect x="4" y="8" width="20" height="24" rx="4" fill="#fff" stroke="#111" stroke-width="2.4"/></svg></div>
+          <div class="row" style="top:400px">Adicionar à Lista de Leitura<svg viewBox="0 0 34 34"><circle cx="11" cy="17" r="6" fill="none" stroke="#111" stroke-width="2.4"/><circle cx="25" cy="17" r="6" fill="none" stroke="#111" stroke-width="2.4"/></svg></div>
+          <div class="row" style="top:480px;border-radius:0 0 16px 16px;border-bottom:0">Adicionar aos Favoritos<svg viewBox="0 0 34 34"><path d="M17 4l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+          <div class="row" style="top:590px;border-radius:16px 16px 0 0">Buscar na Página<svg viewBox="0 0 34 34"><circle cx="14" cy="14" r="9" fill="none" stroke="#111" stroke-width="2.4"/><path d="M21 21l9 9" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+          <div id="rowHome" class="row" style="top:670px">Adicionar à Tela de Início<svg viewBox="0 0 34 34"><rect x="3" y="3" width="28" height="28" rx="7" fill="none" stroke="#111" stroke-width="2.4"/><path d="M17 10v14M10 17h14" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+          <div class="row" style="top:750px;border-radius:0 0 16px 16px;border-bottom:0">Marcação<svg viewBox="0 0 34 34"><path d="M6 28l4-1 17-17-3-3L7 24z" fill="none" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+        </div>
+
+        <div id="addI" class="addsc" style="visibility:hidden">
+          <div class="nav">
+            <span style="position:absolute;left:32px;color:var(--ios-blue)">Cancelar</span>
+            <span style="position:absolute;left:0;width:584px;text-align:center;font-weight:600">Tela de Início</span>
+            <span id="addBtn" style="position:absolute;right:20px;top:4px;height:52px;line-height:52px;padding:0 12px;border-radius:12px;color:var(--ios-blue);font-weight:600">Adicionar</span>
+          </div>
+          <div style="position:absolute;left:28px;top:130px;width:528px;height:170px;border-radius:20px;background:#fff">
+            <div class="lc" style="left:22px;top:32px;width:106px;height:106px;border-radius:24px;font-size:106px"><i><span>LC</span></i></div>
+            <div style="position:absolute;left:152px;top:34px;width:350px;font:400 28px var(--ui);border-bottom:1px solid #e5e5ea;padding-bottom:16px">Studio Lis</div>
+            <div style="position:absolute;left:152px;top:104px;font:400 21px var(--ui);color:#8a8a8e">crm-studio-lis.vercel.app</div>
+          </div>
+          <div style="position:absolute;left:44px;top:318px;width:500px;font:400 20px/28px var(--ui);color:#6d6d72">Um ícone será adicionado à Tela de Início para que você acesse este site rapidamente.</div>
+        </div>
+
+        <div id="homeI" class="home" style="visibility:hidden;background:linear-gradient(160deg,#c98a8e 0%,#7a4057 45%,#3b1f33 100%)">
+          <div class="status" style="color:#fff"><span>9:41</span><span class="r"><span class="bat"><i></i></span></span></div>
+          <div class="ic" style="left:42px;top:140px"><i style="background:linear-gradient(#fff,#f1f1f1)"></i>Fotos</div>
+          <div class="ic" style="left:177px;top:140px"><i style="background:linear-gradient(#8e8e93,#3a3a3c)"></i>Câmera</div>
+          <div class="ic" style="left:312px;top:140px"><i style="background:linear-gradient(#ff6b5f,#ff3b30)"></i>Agenda</div>
+          <div class="ic" style="left:447px;top:140px"><i style="background:linear-gradient(#1c1c1e,#000)"></i>Relógio</div>
+          <div class="ic" style="left:42px;top:290px"><i style="background:linear-gradient(#7ee08a,#34c759)"></i>Mapas</div>
+          <div class="ic" style="left:177px;top:290px"><i style="background:linear-gradient(#ffd54f,#ff9f0a)"></i>Notas</div>
+          <div class="ic" style="left:312px;top:290px"><i style="background:linear-gradient(#5ac8fa,#0a84ff)"></i>Clima</div>
+          <div class="ic" style="left:447px;top:290px"><i style="background:linear-gradient(#e0e0e5,#aeaeb2)"></i>Ajustes</div>
+          <div class="ic" style="left:42px;top:440px"><i style="background:linear-gradient(#ff8fb1,#ff375f)"></i>Música</div>
+          <div class="ic" style="left:177px;top:440px"><i style="background:linear-gradient(#5e5ce6,#3634a3)"></i>Podcasts</div>
+          <div class="ic" style="left:312px;top:440px"><i style="background:linear-gradient(#64d2ff,#32ade6)"></i>Arquivos</div>
+          <div class="ic" style="left:447px;top:440px"><i style="background:linear-gradient(#30d158,#248a3d)"></i>WhatsApp</div>
+          <div id="lcI" class="ic" style="left:42px;top:590px"><div class="lc" style="position:relative;width:92px;height:92px;border-radius:22px;font-size:92px;margin:0 auto 8px;box-shadow:0 0 0 2px rgba(201,164,110,.6)"><i><span>LC</span></i></div>Studio Lis</div>
+          <div class="dock"></div>
+          <div class="ic" style="left:42px;top:1108px"><i style="background:linear-gradient(#67e27b,#28c840)"></i></div>
+          <div class="ic" style="left:177px;top:1108px"><i style="background:linear-gradient(#5ac8fa,#007aff)"></i></div>
+          <div class="ic" style="left:312px;top:1108px"><i style="background:linear-gradient(#64b8ff,#1a82fb)"></i></div>
+          <div class="ic" style="left:447px;top:1108px"><i style="background:linear-gradient(#ff8fb1,#ff375f)"></i></div>
+        </div>
+
+        <div class="homebar" id="hbI"></div>
+        <div id="tchI" class="touch"><div id="dotI" class="d"></div></div>
+      </div></div>
+    </div>
+    <div id="topshade"></div>
+    <div id="c1" class="cap">Abra o endereço no Safari<small><b>crm-studio-lis.vercel.app</b></small></div>
+    <div id="c2" class="cap">Toque no botão <b>Compartilhar</b><small>o quadradinho com a seta, embaixo</small></div>
+    <div id="c3" class="cap">Toque em<br><b>Adicionar à Tela de Início</b></div>
+    <div id="c4" class="cap">Toque em <b>Adicionar</b><small>no canto de cima, à direita</small></div>
+    <div id="c5" class="cap">Pronto! O app do Studio<br>fica na sua <b>tela de início</b></div>
+  </section>
+
+  <!-- TÍTULO ANDROID -->
+  <section id="s4" class="scene" style="visibility:hidden">
+    <div id="t2" class="title" style="top:760px;font:400 150px/170px Italiana;color:var(--cream)">No Android</div>
+    <div id="t2b" class="title" style="top:960px;font-size:54px;color:var(--gold)">use o Chrome</div>
+  </section>
+
+  <!-- ANDROID -->
+  <section id="s5" class="scene" style="visibility:hidden">
+    <div id="camA" class="cam">
+      <div id="devA" class="dev android"><div class="scr" id="scrA">
+        <div class="punch"></div>
+        <div class="status" style="height:60px;line-height:60px;font-size:24px;padding:0 36px"><span>9:41</span><span class="r"><svg width="30" height="22" viewBox="0 0 30 22"><path d="M15 21 1 5a20 20 0 0 1 28 0z" fill="#1f1f1f"/></svg><span class="bat" style="width:22px;height:34px;border-radius:5px"><i style="width:100%;height:80%;margin-top:20%"></i></span></span></div>
+        <div class="cbar">
+          <svg style="position:absolute;left:26px;top:28px" width="36" height="34" viewBox="0 0 36 34"><path d="M4 16 18 4l14 12M8 13v17h20V13" fill="none" stroke="#444" stroke-width="3" stroke-linejoin="round"/></svg>
+          <div class="cpill"><span id="urlA">crm-studio-lis.vercel.app</span></div>
+          <div style="position:absolute;left:474px;top:29px;width:32px;height:32px;border:3px solid #444;border-radius:7px;font:600 17px/26px var(--ui);text-align:center;color:#444">1</div>
+          <div id="dotsA" style="position:absolute;left:520px;top:15px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center"><svg width="8" height="34" viewBox="0 0 8 34"><circle cx="4" cy="4" r="3.6" fill="#444"/><circle cx="4" cy="17" r="3.6" fill="#444"/><circle cx="4" cy="30" r="3.6" fill="#444"/></svg></div>
+        </div>
+        <div id="pageA" class="page" style="top:150px"></div>
+        <div style="position:absolute;left:0;bottom:0;width:584px;height:40px;background:#fff;z-index:6"></div>
+        <div style="position:absolute;left:222px;bottom:14px;width:140px;height:8px;border-radius:4px;background:#1f1f1f;z-index:21"></div>
+
+        <div id="menuA" class="menu" style="visibility:hidden">
+          <div style="position:absolute;left:0;top:0;width:420px;height:80px;border-bottom:1px solid #eee;display:flex;justify-content:space-around;align-items:center;font:400 30px var(--ui);color:#444"><span>→</span><span>☆</span><span>⤓</span><span>ⓘ</span><span>↻</span></div>
+          <div class="mi" style="top:86px"><svg viewBox="0 0 30 30"><rect x="4" y="4" width="22" height="22" rx="4" fill="none" stroke="#444" stroke-width="2.4"/><path d="M15 10v10M10 15h10" stroke="#444" stroke-width="2.4"/></svg>Nova guia</div>
+          <div class="mi" style="top:158px"><svg viewBox="0 0 30 30"><circle cx="9" cy="20" r="5" fill="none" stroke="#444" stroke-width="2.4"/><circle cx="21" cy="20" r="5" fill="none" stroke="#444" stroke-width="2.4"/><path d="M3 12h24" stroke="#444" stroke-width="2.4"/></svg>Nova guia anônima</div>
+          <div class="mi" style="top:230px"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="none" stroke="#444" stroke-width="2.4"/><path d="M15 8v8l5 3" fill="none" stroke="#444" stroke-width="2.4"/></svg>Histórico</div>
+          <div class="mi" style="top:302px"><svg viewBox="0 0 30 30"><path d="M15 4v15M8 13l7 7 7-7M5 26h20" fill="none" stroke="#444" stroke-width="2.4"/></svg>Downloads</div>
+          <div class="mi" style="top:374px"><svg viewBox="0 0 30 30"><path d="M15 3l3.5 7 7.5 1-5.5 5 1.5 8-7-4-7 4 1.5-8L4 11l7.5-1z" fill="none" stroke="#444" stroke-width="2.4" stroke-linejoin="round"/></svg>Favoritos</div>
+          <div class="mi" style="top:446px"><svg viewBox="0 0 30 30"><rect x="4" y="6" width="22" height="18" rx="3" fill="none" stroke="#444" stroke-width="2.4"/></svg>Guias recentes</div>
+          <div class="mi" style="top:518px"><svg viewBox="0 0 30 30"><circle cx="22" cy="7" r="3.5" fill="none" stroke="#444" stroke-width="2.4"/><circle cx="8" cy="15" r="3.5" fill="none" stroke="#444" stroke-width="2.4"/><circle cx="22" cy="23" r="3.5" fill="none" stroke="#444" stroke-width="2.4"/><path d="M11 13.5l8-5M11 16.5l8 5" stroke="#444" stroke-width="2.4"/></svg>Compartilhar…</div>
+          <div class="mi" style="top:590px"><svg viewBox="0 0 30 30"><circle cx="13" cy="13" r="8" fill="none" stroke="#444" stroke-width="2.4"/><path d="M19 19l8 8" stroke="#444" stroke-width="2.4"/></svg>Encontrar na página</div>
+          <div id="miInstall" class="mi" style="top:662px"><svg viewBox="0 0 30 30"><rect x="7" y="2" width="16" height="26" rx="3" fill="none" stroke="#444" stroke-width="2.4"/><path d="M15 8v10M11 14l4 4 4-4" fill="none" stroke="#444" stroke-width="2.4"/></svg>Instalar app</div>
+          <div class="mi" style="top:734px"><svg viewBox="0 0 30 30"><rect x="3" y="5" width="24" height="16" rx="2" fill="none" stroke="#444" stroke-width="2.4"/><path d="M10 26h10" stroke="#444" stroke-width="2.4"/></svg>Versão para computador</div>
+        </div>
+
+        <div id="scrimA" class="scrim" style="visibility:hidden"></div>
+        <div id="dlgA" class="dlg" style="visibility:hidden">
+          <div style="position:absolute;left:40px;top:38px;font:400 34px var(--ui);color:#1f1f1f">Instalar app</div>
+          <div class="lc" style="left:40px;top:112px;width:84px;height:84px;border-radius:50%;font-size:84px"><i><span>LC</span></i></div>
+          <div style="position:absolute;left:146px;top:118px;font:500 26px var(--ui);color:#1f1f1f">Studio Lis</div>
+          <div style="position:absolute;left:146px;top:158px;font:400 21px var(--ui);color:#5f6368">crm-studio-lis.vercel.app</div>
+          <div style="position:absolute;right:186px;top:256px;height:58px;line-height:58px;padding:0 20px;font:500 25px var(--ui);color:var(--and-blue)">Cancelar</div>
+          <div id="instBtn" style="position:absolute;right:30px;top:256px;height:58px;line-height:58px;padding:0 24px;border-radius:29px;font:500 25px var(--ui);color:var(--and-blue)">Instalar</div>
+        </div>
+
+        <div id="homeA" class="home" style="visibility:hidden;background:linear-gradient(170deg,#d9a48f 0%,#8a4b5f 50%,#2f1a2b 100%)">
+          <div class="status" style="height:60px;line-height:60px;font-size:24px;padding:0 36px;color:#fff"><span>9:41</span><span></span></div>
+          <div style="position:absolute;left:40px;top:96px;font:400 56px var(--ui);color:#fff">9:41</div>
+          <div style="position:absolute;left:42px;top:166px;font:400 22px var(--ui);color:#fff;opacity:.9">qui., 18 de dez.</div>
+          <div class="ic" style="left:42px;top:290px"><i style="background:#fff"></i>Fotos</div>
+          <div class="ic" style="left:177px;top:290px"><i style="background:linear-gradient(#5f6368,#3c4043)"></i>Câmera</div>
+          <div class="ic" style="left:312px;top:290px"><i style="background:linear-gradient(#4f8ff7,#1a73e8)"></i>Agenda</div>
+          <div class="ic" style="left:447px;top:290px"><i style="background:linear-gradient(#34a853,#188038)"></i>WhatsApp</div>
+          <div class="ic" style="left:42px;top:440px"><i style="background:linear-gradient(#fbbc04,#f29900)"></i>Notas</div>
+          <div class="ic" style="left:177px;top:440px"><i style="background:linear-gradient(#ea4335,#c5221f)"></i>Gmail</div>
+          <div class="ic" style="left:312px;top:440px"><i style="background:linear-gradient(#9aa0a6,#5f6368)"></i>Ajustes</div>
+          <div class="ic" style="left:447px;top:440px"><i style="background:linear-gradient(#a142f4,#7627bb)"></i>Música</div>
+          <div id="lcA" class="ic" style="left:42px;top:590px"><div id="lcAi" class="lc" style="position:relative;width:92px;height:92px;border-radius:50%;font-size:92px;margin:0 auto 8px;box-shadow:0 0 0 2px rgba(201,164,110,.6)"><i><span>LC</span></i></div>Studio Lis</div>
+          <div style="position:absolute;left:40px;top:1110px;width:504px;height:76px;border-radius:38px;background:rgba(255,255,255,.88)"></div>
+        </div>
+
+        <div id="appA" class="appopen" style="visibility:hidden">
+          <div class="st">9:41</div>
+          <div class="page" style="top:60px"></div>
+        </div>
+
+        <div id="tchA" class="touch"><div id="dotA" class="d"></div></div>
+      </div></div>
+    </div>
+    <div id="topshadeA" style="position:absolute;left:0;top:0;width:1080px;height:560px;background:linear-gradient(180deg,rgba(42,19,32,.96) 0%,rgba(42,19,32,.85) 62%,rgba(42,19,32,0) 100%)"></div>
+    <div id="c6" class="cap">Abra o mesmo endereço no Chrome<small><b>crm-studio-lis.vercel.app</b></small></div>
+    <div id="c7" class="cap">Toque nos <b>três pontinhos</b><small>no canto de cima, à direita</small></div>
+    <div id="c8" class="cap">Toque em <b>Instalar app</b><small>em alguns celulares: “Adicionar à tela inicial”</small></div>
+    <div id="c9" class="cap">Confirme em <b>Instalar</b></div>
+    <div id="c10" class="cap">Pronto! É só tocar<br>no ícone para abrir</div>
+    <div id="c11" class="cap">Abre em tela cheia.<small>Entre com seu e-mail e senha uma vez.</small></div>
+  </section>
+
+  <!-- FIM -->
+  <section id="s6" class="scene" style="visibility:hidden">
+    <div id="endIcon" class="lc" style="left:420px;top:700px;width:240px;height:240px;border-radius:55px;font-size:240px;box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 2px rgba(201,164,110,.35)"><i><span>LC</span></i></div>
+    <div id="endName" class="title" style="top:1000px;font:400 96px/110px Italiana;color:var(--cream)">Studio Lis Cazais</div>
+  </section>
+</div>
+
+<script src="./runtime/vendor/gsap.min.js"></script>
+<script src="./runtime/motion.js"></script>
+<script>
+const END = 1338;
+const M = Motion.film({ fps: 30, duration: END / 30, width: 1080, height: 1920, clock: 'smooth' });
+const GOLD = '#C9A46E';
+
+// tela (px do .scr) -> palco (px do #main): aparelho em 233,560 + moldura 15
+const S = (x, y) => [248 + x, 575 + y];
+
+function cap(sel, at, out) {
+  M.enter(sel, { at, frames: 12, ease: 'softLand', from: { y: 44 }, smear: { axis: 'y', px: 22, frames: 3 } });
+  if (out) M.exit(sel, { at: out - 8, frames: 7, ease: 'accelExit', to: { y: -46 }, hide: true });
+}
+// zoom de câmera num wrapper próprio (cada toque tem sua origem)
+function zoom(base, [ox, oy], a, b, c, d, s = 1.4) {
+  const w = M.wrap(base);
+  M.camera(w, [[a, { scale: 1 }], [b, { scale: s }, 'glide'], [c, { scale: s }], [d, { scale: 1 }, 'softInOut']], { origin: `${ox}px ${oy}px` });
+  return w;
+}
+
+/* ---------- ABERTURA 0-110 ---------- */
+M.drift('#glow', { prop: 'x', from: -40, to: 60, start: 0, end: END });
+M.snap('#heroIcon', { at: 0, from: { scale: 3.2, rotation: -6 }, to: { scale: 1, rotation: 0 }, firstFrameShare: .55, tail: 18, origin: '50% 50%' });
+M.words('#h1', { at: 16, mech: 'rise', dist: 50, gaps: 4, frames: 13, smear: true });
+M.words('#h2', { at: 36, mech: 'rise', dist: 50, gaps: 5, frames: 14, accent: { color: '#fff', frames: 16, word: 'all' } });
+M.kf('#heroIcon', 'y', [[18, 0], [104, -26, 'softInOut'], [110, -140, 'accelExit']]);
+M.exit('#h1', { at: 100, frames: 10, to: { y: -40 }, hide: false });
+M.exit('#h2', { at: 102, frames: 8, to: { y: -40 }, hide: false });
+
+/* ---------- TÍTULO iPHONE 110-155 ---------- */
+M.cut(110, { hide: ['#s1'], show: ['#s2'] });
+M.words('#t1', { at: 110, mech: 'shrink', gaps: 5, frames: 12 });
+M.enter('#t1b', { at: 120, frames: 12, from: { y: 30 } });
+M.exit('#t1', { at: 148, frames: 7, to: { y: -60, blur: 4 }, hide: false });
+
+/* ---------- iPHONE 155-660 ---------- */
+M.cut(155, { hide: ['#s2'], show: ['#s3'] });
+M.enter('#devI', { at: 155, frames: 18, ease: 'softLand', from: { y: 420, scale: .94 }, smear: { axis: 'y', px: 30, frames: 4 } });
+cap('#c1', 160, 268);
+M.type('#urlI', { at: 182, style: 'fast', seed: 4 });
+M.show('#pageI', 222);
+M.drift('#devI', { prop: 'y', from: 0, to: -14, start: 175, end: 640 });
+
+// toque 1: Compartilhar
+cap('#c2', 270, 378);
+zoom('#camI', S(292, 1222), 280, 300, 334, 354, 1.45);
+M.press('#dotI', '#shareI', { at: 310, frames: 3, release: true, targetStep: { backgroundColor: 'rgba(0,122,255,.16)' } });
+M.enter('#sheetI', { at: 316, frames: 15, ease: 'softLand', from: { y: 936 } });
+
+// toque 2: Adicionar à Tela de Início
+cap('#c3', 380, 478);
+zoom('#camI', S(292, 1040), 392, 412, 430, 452, 1.35);
+M.press('#dotI', '#rowHome', { at: 422, frames: 3, release: true, targetStep: { backgroundColor: '#F3E6D3' } });
+M.enter('#addI', { at: 430, frames: 15, ease: 'softLand', from: { y: 1206 } });
+
+// toque 3: Adicionar
+cap('#c4', 480, 544);
+zoom('#camI', S(470, 110), 490, 510, 524, 546, 1.45);
+M.press('#dotI', '#addBtn', { at: 520, frames: 3, release: true, targetStep: { backgroundColor: 'rgba(0,122,255,.14)' } });
+M.cut(528, { hide: ['#sheetI', '#addI', '#pageI'], show: ['#homeI'] });
+M.snap('#lcI', { at: 540, from: { scale: 3, y: -260 }, to: { scale: 1, y: 0 }, firstFrameShare: .5, tail: 16, origin: '50% 40%' });
+M.hide('#lcI', 0); M.show('#lcI', 540);
+cap('#c5', 548, 652);
+
+// dedo do iPhone (um trilho só)
+M.cursor('#tchI', { ease: 'glide', keys: [
+  [268, 460, 1320, 1, 0], [300, 292, 1222, 1, 0],
+  [380, 440, 1180, 1, 0], [412, 292, 1040, 1, 0],
+  [478, 360, 420, 1, 0], [510, 470, 110, 1, 0] ] });
+M.show('#tchI', 270, 318); M.show('#tchI', 384, 428); M.show('#tchI', 484, 526);
+
+/* ---------- TÍTULO ANDROID 660-705 ---------- */
+M.cut(660, { hide: ['#s3'], show: ['#s4'] });
+M.words('#t2', { at: 660, mech: 'shrink', gaps: 5, frames: 12 });
+M.enter('#t2b', { at: 670, frames: 12, from: { y: 30 } });
+M.exit('#t2', { at: 698, frames: 7, to: { y: -60, blur: 4 }, hide: false });
+
+/* ---------- ANDROID 705-1300 ---------- */
+M.cut(705, { hide: ['#s4'], show: ['#s5'] });
+M.enter('#devA', { at: 705, frames: 18, ease: 'softLand', from: { y: 420, scale: .94 }, smear: { axis: 'y', px: 30, frames: 4 } });
+cap('#c6', 710, 808);
+M.type('#urlA', { at: 728, style: 'fast', seed: 9 });
+M.show('#pageA', 766);
+M.drift('#devA', { prop: 'y', from: 0, to: -14, start: 725, end: 1290 });
+
+cap('#c7', 810, 918);
+zoom('#camA', S(550, 105), 820, 840, 852, 874, 1.45);
+M.press('#dotA', '#dotsA', { at: 850, frames: 3, release: true, targetStep: { backgroundColor: 'rgba(0,0,0,.10)' } });
+M.enter('#menuA', { at: 856, frames: 10, ease: 'softLand', from: { scale: .9, y: -24 } });
+
+cap('#c8', 920, 1028);
+zoom('#camA', S(363, 698), 930, 950, 964, 986, 1.35);
+M.press('#dotA', '#miInstall', { at: 960, frames: 3, release: true, targetStep: { backgroundColor: '#F3E6D3' } });
+M.hide('#menuA', 968);
+M.show('#scrimA', 968);
+M.enter('#dlgA', { at: 968, frames: 12, ease: 'softLand', from: { scale: .9 } });
+
+cap('#c9', 1030, 1092);
+zoom('#camA', S(440, 745), 1040, 1060, 1072, 1094, 1.4);
+M.press('#dotA', '#instBtn', { at: 1070, frames: 3, release: true, targetStep: { backgroundColor: 'rgba(11,87,208,.14)' } });
+M.cut(1078, { hide: ['#scrimA', '#dlgA', '#pageA'], show: ['#homeA'] });
+M.hide('#lcA', 0); M.show('#lcA', 1090);
+M.snap('#lcA', { at: 1090, from: { scale: 3, y: -260 }, to: { scale: 1, y: 0 }, firstFrameShare: .5, tail: 16, origin: '50% 40%' });
+cap('#c10', 1098, 1206);
+
+// tocar no ícone: o app abre em tela cheia
+M.press('#dotA', '#lcAi', { at: 1200, frames: 3, release: true });
+M.enter('#appA', { at: 1208, frames: 13, ease: 'softLand', from: { scale: .16, x: -240, y: -270 } });
+cap('#c11', 1212);
+
+M.cursor('#tchA', { ease: 'glide', keys: [
+  [808, 420, 400, 1, 0], [840, 550, 105, 1, 0],
+  [918, 520, 360, 1, 0], [950, 363, 698, 1, 0],
+  [1028, 300, 900, 1, 0], [1060, 440, 745, 1, 0],
+  [1170, 300, 900, 1, 0], [1196, 90, 636, 1, 0] ] });
+M.show('#tchA', 812, 858); M.show('#tchA', 922, 966); M.show('#tchA', 1032, 1076); M.show('#tchA', 1172, 1206);
+
+/* ---------- FIM 1300-1350 ---------- */
+M.cut(1300, { hide: ['#s5'], show: ['#s6'] });
+M.snap('#endIcon', { at: 1300, from: { scale: 2.4 }, to: { scale: 1 }, firstFrameShare: .55, tail: 14, origin: '50% 50%' });
+M.words('#endName', { at: 1306, mech: 'rise', dist: 40, gaps: 4, frames: 12 });
+M.kf('#endIcon', 'y', [[1316, 0], [END, -10, 'softInOut']]);
+
+window.__ready = Motion.loaded().then(() => { if (location.search.includes('selftest')) return Motion.selfTest(M, { samples: 24 }); });
+</script>
+</body>
+</html>

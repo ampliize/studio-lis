@@ -2,7 +2,7 @@
 
 **Ideia.** O ícone do arco "LC" é o fio do vídeo: abre sozinho, "cai" na tela de início de cada celular depois da instalação e fecha o filme. Dentro dos aparelhos aparece a tela de login real do CRM. Um toque dourado mostra onde a Lis deve tocar, e a câmera aproxima de cada botão.
 
-**Formato.** 1080x1920, 30 fps, 44,6 s, sem narração. O texto fica na tela, com toques sintéticos, um "plim" quando o ícone chega e um pad bem baixo, tudo gerado em Python. Não há ElevenLabs aqui, então não tem voz nem trilha gerada por IA.
+**Formato.** 1080x1920, 30 fps, 47,1 s, com narração em PT-BR feita no ElevenLabs (voz "Vitoria - Brazilian Female Narration", modelo eleven_v4, 583 créditos, arquivo `audio/vo.mp3`). `audio/build_mix.py` corta a voz por frase, usando o tempo de cada palavra, e coloca cada frase no passo dela. Por baixo ficam toques sintéticos, um "plim" quando o ícone chega e um pad bem baixo. Para a última fala caber, o final ficou ~2,5 s mais longo.
 
 ## Batidas (o que cada uma faz a Lis entender)
 | s | Batida | A Lis entende |
@@ -24,11 +24,11 @@
 - **Ilustração:** a moldura do iPhone e do Android, as telas do sistema (folha de compartilhar, menu do Chrome, diálogo, tela de início) e os ícones genéricos dos outros apps. Foram redesenhados em HTML, sem usar marca nenhuma. O nome dos itens do menu muda um pouco entre versões do iOS e do Android, por isso a legenda do passo do Android cita a alternativa "Adicionar à tela inicial".
 
 ## Gates (números dos scripts)
-- G0 PASS: duration 44.70 s, --expect 44.60 s, audio stream present (look.py)
+- G0 PASS: duration 47.07 s matches --expect 47.07 s; audio stream present (look.py)
 - G2 PASS: no run of > 3 flat frames
-- G3 PASS: end hold 1.03 s, final shot 1.37 s = 3 % of the film
+- G3 PASS: end hold 0.97 s; final shot 1.80 s = 4 % of the film
 - G5 PASS (lint.mjs). Um WARN V4 aponta o texto cinza da tela "Adicionar" do iOS; é o cinza do próprio sistema e fica de propósito.
-- Áudio: -16.5 LUFS integrated, true peak -1.5 dBFS (depois do loudnorm)
+- Áudio: -17.2 LUFS integrated, true peak -1.3 dBFS (depois do loudnorm)
 - G1 e G4, avaliados a olho na folha look-final/sheet.jpg: a câmera aproxima de cada alvo e tem um único destaque por quadro.
 - MOTION: 1.3/255, abaixo da faixa humana. Foi escolha: é um tutorial, e cada passo fica parado o suficiente para a Lis ler e repetir.
 
@@ -46,5 +46,5 @@
 11. O arco e "Studio Lis Cazais".
 
 ## O que ainda dá para melhorar
-- Narração em PT-BR, caso uma chave do ElevenLabs fique disponível.
+- Hoje a narração vem de uma única geração; se alguma frase soar estranha, dá para gerar só aquela de novo.
 - Uma versão curta só com iPhone ou só com Android.

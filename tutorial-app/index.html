@@ -281,7 +281,7 @@ html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; backgro
 <script src="./runtime/vendor/gsap.min.js"></script>
 <script src="./runtime/motion.js"></script>
 <script>
-const END = 1338;
+const END = 1412;
 const M = Motion.film({ fps: 30, duration: END / 30, width: 1080, height: 1920, clock: 'smooth' });
 const GOLD = '#C9A46E';
 
@@ -396,11 +396,13 @@ M.cursor('#tchA', { ease: 'glide', keys: [
   [1170, 300, 900, 1, 0], [1196, 90, 636, 1, 0] ] });
 M.show('#tchA', 812, 858); M.show('#tchA', 922, 966); M.show('#tchA', 1032, 1076); M.show('#tchA', 1172, 1206);
 
-/* ---------- FIM 1300-1350 ---------- */
-M.cut(1300, { hide: ['#s5'], show: ['#s6'] });
-M.snap('#endIcon', { at: 1300, from: { scale: 2.4 }, to: { scale: 1 }, firstFrameShare: .55, tail: 14, origin: '50% 50%' });
-M.words('#endName', { at: 1306, mech: 'rise', dist: 40, gaps: 4, frames: 12 });
-M.kf('#endIcon', 'y', [[1316, 0], [END, -10, 'softInOut']]);
+/* ---------- FIM 1358-1412 ---------- */
+M.cut(1358, { hide: ['#s5'], show: ['#s6'] });
+M.snap('#endIcon', { at: 1358, from: { scale: 2.4 }, to: { scale: 1 }, firstFrameShare: .55, tail: 14, origin: '50% 50%' });
+M.words('#endName', { at: 1362, mech: 'rise', dist: 40, gaps: 10, frames: 14 });
+M.kf('#s6', 'scale', [[1358, 1], [END, 1.1, 'cruise']]);
+M.kf('#glow', 'scale', [[1358, 1], [END, 1.45, 'cruise']]);
+M.kf('#endIcon', 'y', [[1374, 0], [END, -24, 'softInOut']]);
 
 window.__ready = Motion.loaded().then(() => { if (location.search.includes('selftest')) return Motion.selfTest(M, { samples: 24 }); });
 </script>

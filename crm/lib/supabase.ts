@@ -23,7 +23,7 @@ export type Lead = {
 
 export type Message = {
   id: string; lead_id: string; direction: "in" | "out"; sender: "lead" | "ia" | "equipe" | "sistema";
-  type: string; content: string | null; created_at: string;
+  type: string; content: string | null; created_at: string; wa_message_id?: string | null;
 };
 
 export type LeadEvent = {

@@ -646,3 +646,13 @@ th { text-transform: none; letter-spacing: .01em; font-size: 12.5px; font-weight
 }
 .dp-card-top .badge { align-self: center; height: auto; line-height: 1.5; }
 .dp-cols label.dp-check { flex-direction: row; align-items: center; padding-bottom: 10px; font-size: 13px; color: var(--text-2); }
+
+/* Mídias na conversa */
+.media-img { display: block; max-width: 260px; max-height: 340px; width: auto; border-radius: 10px; margin-bottom: 4px; }
+.media-img.sticker { max-width: 140px; background: transparent; }
+.media-audio { display: block; width: 260px; max-width: 100%; height: 40px; margin-bottom: 4px; }
+.media-ph { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 0; }
+.media-btn { margin-bottom: 4px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

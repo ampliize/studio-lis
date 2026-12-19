@@ -5,6 +5,7 @@ import type { Lead, Message } from "@/lib/supabase";
 import { returnToAi, sendTeamMessage, takeOver } from "@/lib/api";
 import { label } from "@/lib/labels";
 import { hhmm } from "./ui";
+import { MEDIA_TYPES, MediaView, mediaCaption } from "./MediaView";
 
 function dayLabel(d: string) {
   const dt = new Date(d);
@@ -29,11 +30,11 @@ export function Messages({ msgs, boxed }: { msgs: Message[]; boxed?: boolean }) 
           <Fragment key={m.id}>
             {showDay && <div className="day">{dayLabel(m.created_at)}</div>}
             <div className={`bubble ${m.direction} ${m.sender}`}>
-              {m.type === "audio" && <div className="muted" style={{ fontSize: 12, marginBottom: 2 }}>🎤 Áudio transcrito</div>}
-              {m.content ?? `[${m.type}]`}
+              <Body m={m} />
               <div className="meta">
                 {m.sender === "ia" && <><Bot size={12} />Laura (IA)</>}
                 {m.sender === "equipe" && <><UserRound size={12} />Lis</>}
+                {m.sender === "sistema" && <>Automática</>}
                 <span>{hhmm(m.created_at)}</span>
               </div>
             </div>
@@ -42,6 +43,22 @@ export function Messages({ msgs, boxed }: { msgs: Message[]; boxed?: boolean }) 
       })}
     </div>
   );
+}
+
+function Body({ m }: { m: Message }) {
+  const media = MEDIA_TYPES.includes(m.type) && !!m.wa_message_id;
+  if (!media) {
+    return <>
+      {m.type === "audio" && <div className="muted" style={{ fontSize: 12, marginBottom: 2 }}>🎤 Áudio transcrito</div>}
+      {m.content ?? `[${m.type}]`}
+    </>;
+  }
+  const cap = mediaCaption(m.type, m.content);
+  return <>
+    <MediaView waId={m.wa_message_id!} type={m.type} docName={m.type === "document" ? cap : undefined} />
+    {m.type === "audio" && cap && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>Transcrição: {cap}</div>}
+    {m.type !== "audio" && m.type !== "document" && cap && <div>{cap}</div>}
+  </>;
 }
 
 export function AiStrip({ lead, reason, onChange }: { lead: Lead; reason?: string | null; onChange: () => void }) {

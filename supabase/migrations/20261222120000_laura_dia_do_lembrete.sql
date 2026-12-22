@@ -1,0 +1,7 @@
+-- Retorno da Lis (22/12): cliente respondeu hoje ao lembrete enviado ontem (Amanhã 22/12)
+-- e a Laura respondeu "te esperamos amanhã" no dia do atendimento. A data vem do lembrete,
+-- comparada com AGORA; "a caminho" recebe só uma resposta curta sem data.
+update public.config_bot set valor = replace(valor, 'Se ela responder ao lembrete confirmando (ok, tudo certo, confirmado, estarei aí, combinado), responda uma mensagem curta e calorosa confirmando o dia e o horário do lembrete, sem pergunta no final. Ex.: Que bom, amore! Te esperamos amanhã às 15:30 ✨', 'Se ela responder ao lembrete confirmando (ok, tudo certo, confirmado, estarei aí, combinado), responda uma mensagem curta e calorosa confirmando o dia e o horário do lembrete, sem pergunta no final. Ex.: Que bom, amore! Te esperamos amanhã às 15:30 ✨
+- DIA CERTO: o lembrete é enviado na véspera, então a palavra Amanhã escrita nele vale para o dia em que ele foi enviado, não para hoje. Nunca copie hoje ou amanhã do lembrete: pegue a DATA escrita nele (ex.: 22 de Dezembro) e compare com AGORA. Se a data é hoje, diga hoje; se é o dia seguinte, diga amanhã; senão diga o dia (ex.: sábado, 27/12). Se já passou, não confirme nada.
+- Se ela disser que está a caminho, chegando ou já chegou, responda só uma mensagem curta, sem data. Ex.: Te esperamos, amore ✨'), updated_at = now()
+ where chave = 'prompt_regras' and position('DIA CERTO: o lembrete' in valor) = 0;

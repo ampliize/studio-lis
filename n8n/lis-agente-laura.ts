@@ -59,6 +59,17 @@ const temResposta = ifElse({ version: 2.2, config: { name: "Tem resposta para en
   options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
   conditions: [{ leftValue: expr("{{ (() => { const t = String($json.output || '').trim(); return t.length > 0 && t.toUpperCase() !== 'NO_REPLY'; })() }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
   combinator: 'and' } } } });
+// Confere logo antes de enviar: se chegou mensagem mais nova (outra execução responde) ou a Lis
+// respondeu/assumiu enquanto a Laura pensava, a resposta é descartada.
+const podeEnviar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2,
+  config: { name: "Ainda pode enviar?", credentials: supa, onError: 'continueRegularOutput',
+    parameters: { method: 'POST', url: "https://neeffqfzbvxqxfwoftbl.supabase.co/rest/v1/rpc/lis_pode_enviar", authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+      sendHeaders: true, headerParameters: { parameters: [{ name: 'apikey', value: "sb_publishable_iS93zT12uBq55epPufA5vQ_gphipgIR" }] },
+      sendBody: true, specifyBody: 'json', jsonBody: expr("{{ JSON.stringify({ p_lead_id: $('Carregar lote').item.json.lead_id, p_message_id: $('Recebe mensagem da cliente').item.json.message_id || null }) }}"), options: { timeout: 20000 } } } });
+const aindaVale = node({ type: 'n8n-nodes-base.filter', version: 2.2, config: { name: "Resposta ainda vale?", parameters: { conditions: {
+  options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+  conditions: [{ leftValue: expr("{{ $json.enviar !== false }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+  combinator: 'and' } } } });
 const enviarResp = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
   config: { name: "Enviar resposta", parameters: { mode: 'each', workflowId: { __rl: true, mode: 'id', value: "T3okYMyx0BKK9DoV" },
     workflowInputs: { mappingMode: 'defineBelow', value: { "lead_id": expr("{{ $('Carregar lote').item.json.lead_id }}"), "telefone": expr("{{ $('Carregar lote').item.json.telefone }}"), "texto": expr("{{ String($('Laura').item.json.output || '').trim() }}") }, matchingColumns: [], schema: [{ id: "lead_id", displayName: "lead_id", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "telefone", displayName: "telefone", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }, { id: "texto", displayName: "texto", required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }] },
@@ -70,5 +81,5 @@ const erro = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3,
 
 export default workflow('lis-agente-laura', 'LIS · Agente Laura')
   .add(recebe).to(lote).to(processar.onTrue(laura))
-  .add(laura.output(0).to(temResposta.onTrue(enviarResp)))
+  .add(laura.output(0).to(temResposta.onTrue(podeEnviar.to(aindaVale).to(enviarResp))))
   .add(laura.output(1).to(erro));

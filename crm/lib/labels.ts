@@ -27,7 +27,7 @@ const DICT: Record<string, string> = {
   manha: "Manhã", tarde: "Tarde", microblading: "Microblading (fio a fio)", shadow: "Shadow (sombreada)", shading_line: "Shading Line",
   avaliacao_foto: "Avaliar foto", micro_antiga: "Micro antiga (avaliar)", avaliacao_labios: "Avaliar lábios", remocao_tatuagem: "Remoção de tatuagem",
   reagendamento: "Remarcar horário", cancelamento: "Cancelamento", comprovante: "Comprovante de sinal", cursos: "Cursos", saude: "Saúde",
-  pediu_humano: "Pediu a Lis", reclamacao: "Reclamação", negociacao: "Pediu desconto", agenda_cheia: "Agenda cheia",
+  pediu_humano: "Pediu a Lis", reclamacao: "Reclamação", negociacao: "Pediu desconto", encaixe: "Encaixe hoje", manutencao: "Retoque", agenda_cheia: "Agenda cheia",
   nao_sabe_responder: "Laura não soube responder", erro: "Erro técnico", equipe_respondeu: "Lis respondeu pelo celular", equipe_assumiu: "Assumido no CRM",
   sem_resposta: "Sem resposta", nao_informado: "Não informado", outro: "Outro",
   criado: "Primeiro contato", etapa: "Mudou de etapa", ia_pausada: "Laura pausada (com a Lis)", ia_retomada: "Devolvido para a Laura",

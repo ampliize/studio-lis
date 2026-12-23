@@ -12,7 +12,7 @@ export default function DisparosPage() {
 type Status = "rascunho" | "agendada" | "enviando" | "pausada" | "concluida" | "cancelada";
 type Campanha = {
   id: string; nome: string; mensagem: string; midia_url: string | null; midia_tipo: string | null; status: Status;
-  inicio_em: string; janela_inicio: string; janela_fim: string; dias_semana: number[];
+  inicio_em: string; janela_inicio: string; janela_fim: string; janela2_inicio: string | null; janela2_fim: string | null; dias_semana: number[];
   delay_min_seg: number; delay_max_seg: number; lote: number; pausa_lote_min: number; limite_dia: number;
   proximo_envio_em: string | null; pausa_motivo: string | null; created_at: string;
   total: number; enviados: number; pendentes: number; ignorados: number; erros: number; respostas: number; enviados_hoje: number;
@@ -170,7 +170,7 @@ function CardCampanha({ c, aberta, onToggle, onChange, onEdit }: { c: Campanha; 
             <span className={`badge ${STATUS[c.status].cls}`}>{STATUS[c.status].label}</span>
           </div>
           <p className="muted dp-sub">
-            {c.status === "rascunho" ? "Ainda não foi agendada" : `Início ${quando(c.inicio_em)}`} · {hm(c.janela_inicio)}–{hm(c.janela_fim)} · {c.dias_semana.map((d) => DIAS[d]).join(", ")} · até {c.limite_dia}/dia
+            {c.status === "rascunho" ? "Ainda não foi agendada" : `Início ${quando(c.inicio_em)}`} · {c.janela2_inicio && c.janela2_fim ? [[c.janela2_inicio, c.janela2_fim], [c.janela_inicio, c.janela_fim]].sort((a, b) => a[0].localeCompare(b[0])).map(([a, b]) => `${hm(a)}–${hm(b)}`).join(" e ") : `${hm(c.janela_inicio)}–${hm(c.janela_fim)}`} · {c.dias_semana.map((d) => DIAS[d]).join(", ")} · até {c.limite_dia}/dia
           </p>
         </div>
         <div className="toolbar">
@@ -278,6 +278,8 @@ function NovaCampanha({ editar, onClose, onSaved }: { editar: Campanha | null; o
   const [ritmo, setRitmo] = useState<Ritmo>(ritmo0);
   const [inicio, setInicio] = useState(() => wallBahia(ed ? new Date(ed.inicio_em).getTime() : Date.now() + 10 * 60e3));
   const [janela, setJanela] = useState({ ini: ed ? hm(ed.janela_inicio) : "09:00", fim: ed ? hm(ed.janela_fim) : "19:00" });
+  // segundo horário opcional (ex.: meio-dia e fim da tarde); o limite do dia é dividido entre os dois
+  const [janela2, setJanela2] = useState<{ ini: string; fim: string } | null>(ed?.janela2_inicio && ed?.janela2_fim ? { ini: hm(ed.janela2_inicio), fim: hm(ed.janela2_fim) } : null);
   const [dias, setDias] = useState(ed?.dias_semana ?? [1, 2, 3, 4, 5, 6]);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -359,13 +361,20 @@ function NovaCampanha({ editar, onClose, onSaved }: { editar: Campanha | null; o
   const est = useMemo(() => {
     const media = Math.max(60, (ritmo.delay_min_seg + ritmo.delay_max_seg) / 2 + 5);
     const porMsg = media + (ritmo.pausa_lote_min * 60) / ritmo.lote;
-    const [h1, m1] = janela.ini.split(":").map(Number), [h2, m2] = janela.fim.split(":").map(Number);
-    const janelaSeg = Math.max(0, (h2 * 60 + m2 - h1 * 60 - m1) * 60);
-    const porDia = Math.max(1, Math.min(ritmo.limite_dia, Math.floor(janelaSeg / porMsg)));
-    return { porDia, dias: Math.ceil(enviaveis / porDia), horas: (porDia * porMsg) / 3600 };
-  }, [ritmo, janela, enviaveis]);
+    const seg = (j: { ini: string; fim: string }) => {
+      const [h1, m1] = j.ini.split(":").map(Number), [h2, m2] = j.fim.split(":").map(Number);
+      return Math.max(0, (h2 * 60 + m2 - h1 * 60 - m1) * 60);
+    };
+    const porDia = janela2
+      ? [janela, janela2].reduce((t, j) => t + Math.min(Math.ceil(ritmo.limite_dia / 2), Math.floor(seg(j) / porMsg)), 0)
+      : Math.min(ritmo.limite_dia, Math.floor(seg(janela) / porMsg));
+    const pd = Math.max(1, Math.min(ritmo.limite_dia, porDia));
+    return { porDia: pd, dias: Math.ceil(enviaveis / pd), horas: (pd * porMsg) / 3600 };
+  }, [ritmo, janela, janela2, enviaveis]);
+  const horarioTxt = janela2 ? [janela2, janela].sort((a, b) => a.ini.localeCompare(b.ini)).map((j) => `${j.ini}–${j.fim}`).join(" e ") : `${janela.ini}–${janela.fim}`;
+  const sobrepoe = !!janela2 && janela2.ini < janela.fim && janela.ini < janela2.fim;
 
-  const faltando = !nome.trim() ? "Dê um nome para a campanha." : !contatos.ok.length && !ed ? "Suba a lista de contatos." : msg.trim().length < 10 ? "Escreva a mensagem." : !dias.length ? "Escolha ao menos um dia." : janela.fim <= janela.ini ? "O horário final precisa ser depois do inicial." : ritmo.delay_max_seg < ritmo.delay_min_seg ? "O intervalo máximo precisa ser maior que o mínimo." : "";
+  const faltando = !nome.trim() ? "Dê um nome para a campanha." : !contatos.ok.length && !ed ? "Suba a lista de contatos." : msg.trim().length < 10 ? "Escreva a mensagem." : !dias.length ? "Escolha ao menos um dia." : janela.fim <= janela.ini || (janela2 && janela2.fim <= janela2.ini) ? "O horário final precisa ser depois do inicial." : sobrepoe ? "Os dois horários não podem se encontrar." : ritmo.delay_max_seg < ritmo.delay_min_seg ? "O intervalo máximo precisa ser maior que o mínimo." : "";
 
   async function salvar(agendar: boolean) {
     if (faltando) { setErro(faltando); return; }
@@ -376,7 +385,7 @@ function NovaCampanha({ editar, onClose, onSaved }: { editar: Campanha | null; o
     const dados = {
       nome: nome.trim(), mensagem: final, midia_url: midia?.url ?? null, midia_tipo: midia?.tipo ?? null,
       status: agendar ? "agendada" : ed?.status ?? "rascunho", inicio_em: new Date(inicio + ":00-03:00").toISOString(),
-      janela_inicio: janela.ini, janela_fim: janela.fim, dias_semana: [...dias].sort(),
+      janela_inicio: janela.ini, janela_fim: janela.fim, janela2_inicio: janela2?.ini ?? null, janela2_fim: janela2?.fim ?? null, dias_semana: [...dias].sort(),
       delay_min_seg: ritmo.delay_min_seg, delay_max_seg: ritmo.delay_max_seg, lote: ritmo.lote, pausa_lote_min: ritmo.pausa_lote_min, limite_dia: ritmo.limite_dia,
     };
     const { data: c, error } = ed
@@ -495,6 +504,16 @@ function NovaCampanha({ editar, onClose, onSaved }: { editar: Campanha | null; o
               <label>Enviar das<input type="time" value={janela.ini} onChange={(e) => setJanela({ ...janela, ini: e.target.value })} /></label>
               <label>até<input type="time" value={janela.fim} onChange={(e) => setJanela({ ...janela, fim: e.target.value })} /></label>
             </div>
+            {janela2 ? (
+              <div className="dp-campos" style={{ marginTop: 10 }}>
+                <label>2º horário, das<input type="time" value={janela2.ini} onChange={(e) => setJanela2({ ...janela2, ini: e.target.value })} /></label>
+                <label>até<input type="time" value={janela2.fim} onChange={(e) => setJanela2({ ...janela2, fim: e.target.value })} /></label>
+                <label>&nbsp;<button type="button" className="btn ghost sm" onClick={() => setJanela2(null)}>Tirar 2º horário</button></label>
+              </div>
+            ) : (
+              <button type="button" className="btn ghost sm" style={{ marginTop: 10 }} onClick={() => setJanela2({ ini: "12:00", fim: "14:30" })}>+ Enviar também em outro horário do dia</button>
+            )}
+            {janela2 && <p style={{ fontSize: 13, margin: "8px 0 0", opacity: 0.8 }}>O limite do dia é dividido entre os dois horários ({Math.ceil(ritmo.limite_dia / 2)} em cada).</p>}
             <div className="nh-tabs" style={{ marginTop: 10 }}>
               {DIAS.map((d, i) => <button key={d} className={dias.includes(i) ? "on" : ""} onClick={() => setDias((x) => (x.includes(i) ? x.filter((y) => y !== i) : [...x, i]))}>{d}</button>)}
             </div>
@@ -514,7 +533,7 @@ function NovaCampanha({ editar, onClose, onSaved }: { editar: Campanha | null; o
               <li><span>Contatos que vão receber</span><b>{enviaveis}</b></li>
               <li><span>Por dia (no máximo)</span><b>{est.porDia}</b></li>
               <li><span>Tempo para terminar</span><b>{enviaveis ? `${est.dias} ${est.dias === 1 ? "dia" : "dias"} de envio` : "—"}</b></li>
-              <li><span>Horário</span><b>{janela.ini}–{janela.fim} · {[...dias].sort().map((d) => DIAS[d]).join(", ")}</b></li>
+              <li><span>Horário</span><b>{horarioTxt} · {[...dias].sort().map((d) => DIAS[d]).join(", ")}</b></li>
             </ul>
             {erro && <p style={{ color: "var(--danger)", fontSize: 13 }}>{erro}</p>}
             <div className="grid" style={{ gap: 8, marginTop: 12 }}>
